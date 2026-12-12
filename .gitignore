@@ -55,3 +55,6 @@ desktop.ini
 .idea/
 *.swp
 *.swo
+
+# DATA IGNORE
+data/raw/climatetrace/DATA/emissions_co2e_100yr_v5_13_0.csv
