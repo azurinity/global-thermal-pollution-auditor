@@ -1,0 +1,50 @@
+# Datasets & Generated Pipeline Outputs (exceed GitHub 100 MB limit)
+data/raw/
+data/processed/
+*.csv
+*.parquet
+*.xls
+*.xlsx
+*.geojson
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Node / Vite / React / TypeScript
+node_modules/
+dist/
+dist-ssr/
+*.tsbuildinfo
+*.local
+.pnpm-store/
+.vite/
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+EOF
+
+# Demo Recording Scratch Files
+*.mp4
+*.mkv
+*.mov
+*.webm
+
+# OS & Editor Artifacts
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
