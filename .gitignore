@@ -1,13 +1,5 @@
 # Datasets & Generated Pipeline Outputs (exceed GitHub 100 MB limit)
 data/
-data/raw/
-data/processed/
-data/
-data/raw/climatetrace/
-data/raw/firms/
-data/raw/volcanoes/
-data/raw/climatetrace/ABOUT_THE_DATA/
-data/raw/climatetrace/DATA/
 *.csv
 *.parquet
 *.xls
@@ -39,7 +31,6 @@ dist-ssr/
 .env
 .env.*
 !.env.example
-EOF
 
 # Demo Recording Scratch Files
 *.mp4
@@ -55,6 +46,3 @@ desktop.ini
 .idea/
 *.swp
 *.swo
-
-# DATA IGNORE
-data/raw/climatetrace/DATA/emissions_co2e_100yr_v5_13_0.csv
