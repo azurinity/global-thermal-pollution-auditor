@@ -1,6 +1,13 @@
 # Datasets & Generated Pipeline Outputs (exceed GitHub 100 MB limit)
+data/
 data/raw/
 data/processed/
+data/
+data/raw/climatetrace/
+data/raw/firms/
+data/raw/volcanoes/
+data/raw/climatetrace/ABOUT_THE_DATA/
+data/raw/climatetrace/DATA/
 *.csv
 *.parquet
 *.xls
