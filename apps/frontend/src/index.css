@@ -1,3 +1,22 @@
+:root {
+  --bg-canvas: #050505;
+  --bg-surface: #111827;
+  --bg-surface-variant: #1a1d22;
+  --bg-surface-raised: #22262e;
+  --bg-overlay: rgba(17, 24, 39, 0.92);
+  --text-primary: #f9fafb;
+  --text-secondary: #9ca3af;
+  --text-disabled: #5e6269;
+  --text-muted: #4e5258;
+  --border-default: #1f2937;
+  --border-loading: #3b82f6;
+  --brand-primary: #3b82f6;
+  --brand-primary-muted: #3b82f64d;
+  --brand-on-primary: #ffffff;
+  --status-success: #4ade80;
+  --status-error: #f87171;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -10,5 +29,8 @@ body,
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: #090d16;
+  background: var(--bg-canvas, "#090d16");
+  color: var(--text-primary, "#f8fafc");
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    sans-serif;
 }
