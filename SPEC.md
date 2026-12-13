@@ -76,9 +76,12 @@ global-thermal-pollution-auditor/
 │       ├── global_volcanoes.parquet            # 1,209 Smithsonian GVP Holocene volcanoes
 │       ├── audit_clusters.geojson              # 16,103 persistent thermal cluster features
 │       └── audit_clusters.json                 # Summary telemetry + per-cluster overpass details
+├── LICENSE
+├── README.md
 ├── SPEC.md
 ├── CONTRACTS.md
-└── README.md
+├── architecture-and-quickstart.md
+└── declarations.md
 
 ```
 
@@ -142,7 +145,7 @@ $$\text{Score}_i = D_i \cdot \ln(1 + \overline{\text{FRP}}_i) \cdot (1 + f_{\tex
 $$\text{ATH\_Score}_i = \text{Score}_i \cdot \left(1 + \frac{1}{1 + \sigma_r / 100}\right) \cdot \min\left(1.5,\; \frac{\overline{\text{FRP}}_i}{\max(\max\text{FRP}_i, 1.0)} + 0.5\right)$$
 
 
-* **`after_the_headlines_chronic` Flag (**1,763** clusters):** `true` when `classification` is `UNINVENTORIED_CANDIDATE` or `PERIPHERAL_ANOMALY`, $D_i \ge 3$, $f_{\text{night}} \ge 0.35$, and $\sigma_r \le 250.0\text{ m}$.
+* **`after_the_headlines_chronic` Flag (1,763 clusters):** `true` when `classification` is `UNINVENTORIED_CANDIDATE` or `PERIPHERAL_ANOMALY`, $D_i \ge 3$, $f_{\text{night}} \ge 0.35$, and $\sigma_r \le 250.0\text{ m}$.
 
 
 
@@ -172,3 +175,4 @@ $$\text{ATH\_Score}_i = \text{Score}_i \cdot \left(1 + \frac{1}{1 + \sigma_r / 1
 3. **High-Latitude Winter Solar Zenith Angle:** Above ~60°N during December winter solstice conditions, low solar elevation causes VIIRS to flag afternoon overpasses as `"N"`, elevating `night_ratio` for Arctic oil/gas flaring clusters.
 4. **Tropical Cloud Occlusion & Offshore Rigs:** Thick equatorial cloud cover lowers observed `distinct_days`, and uncataloged offshore rigs appear alongside onshore candidates without an Exclusive Economic Zone (EEZ) coastline mask.
 5. **Afternoon/Overnight Overpass Sampling:** NOAA-20 and NOAA-21 VIIRS sensors sample around ~1:30 PM and ~1:30 AM local solar time, suppressing morning-only agricultural clutter while potentially under-sampling facilities operating solely during morning shifts.
+6. **Prioritization Heuristics vs. Physical Emission Rates:** `priority_score` and `ath_score` rank spatiotemporal persistence and compactness for human review; they are not calibrated measurements of $\text{CO}_2\text{e}$ tonnage or $\text{PM}_{2.5}$ concentration.

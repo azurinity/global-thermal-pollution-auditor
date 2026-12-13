@@ -190,3 +190,5 @@ Returns the enriched `ClusterDetail` object for `cluster_id` (case-insensitive) 
 5. `facility-target-circle` (`circle` — cyan target ring at nearest facility coordinates)
 6. `clusters-circle` (`circle` — interactive primary cluster markers with dynamic size/color expressions)
 7. `selected-cluster-ring` (`circle` — cyan selection halo around the currently inspected cluster)
+
+
