@@ -172,3 +172,11 @@ This pipeline demonstrates that open satellite thermal streams and facility-leve
 * **Architecture & Local Quickstart:** See **[architecture-and-quickstart.md](./architecture-and-quickstart.md)** for full setup instructions, the Google Drive dataset archive link, and commands to run the Python pipeline, FastAPI server, and React/MapLibre frontend.
 * **System Specification & API Contracts:** See **[SPEC.md](./SPEC.md)** and **[CONTRACTS.md](./CONTRACTS.md)**.
 * **Data Sources, AI Declarations & License:** See **[declarations.md](./declarations.md)** and **[LICENSE](./LICENSE)**.
+
+---
+
+## 08. README & Documentation Writers
+
+* Oliver Lukito — [GitHub Profile](https://github.com/azurinity)
+* Angel Chen — [GitHub Profile](https://github.com/kaikai111666888-creator)
+* Google Gemini 4 Hydrogen — [Google AI Studio Intro](https://aistudio.google.com/docs/models/gemini-4-hydrogen)
