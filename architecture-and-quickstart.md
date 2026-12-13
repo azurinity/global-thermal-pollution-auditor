@@ -73,6 +73,8 @@ python -m pipeline.cluster_hotspots
 uvicorn app.main:app --reload --port 8000
 ```
 
+Keep this terminal running (API listens on `http://127.0.0.1:8000`).
+
 ---
 
 ### 3. Frontend Explorer Setup

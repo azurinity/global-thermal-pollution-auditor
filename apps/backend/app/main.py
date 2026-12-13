@@ -387,6 +387,17 @@ def filter_features(params: ClusterFilterParams) -> list[dict]:
     return sort_cluster_features(out, params.sort_by)
 
 
+@app.get("/api/health")
+def get_health():
+    audit_ready = AUDIT_GEOJSON.exists() and AUDIT_JSON.exists()
+    references_ready = SOURCES_PARQUET.exists() and VOLCANOES_PARQUET.exists()
+    return {
+        "status": "ok" if audit_ready else "degraded",
+        "audit_ready": audit_ready,
+        "references_ready": references_ready,
+    }
+
+
 @app.get("/api/summary")
 def get_summary():
     _, bundle, dual_sat_ids, _, _, _ = load_audit_data()

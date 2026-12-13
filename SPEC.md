@@ -55,7 +55,7 @@ global-thermal-pollution-auditor/
 │       │   ├── types/
 │       │   │   └── audit.ts                    # Shared TypeScript interfaces for GeoJSON & API state
 │       │   ├── utils/
-│       │   │   └── filterClusters.ts           # Export URL query builder & client helpers
+│       │   │   └── clusterFilter.ts            # Export URL query builder & client helpers
 │       │   ├── App.tsx                         # Top-level layout & keyboard shortcuts (/, Ctrl+K, Esc)
 │       │   ├── App.css                         # Semantic layout & component styles
 │       │   ├── index.css                       # Root CSS tokens & viewport reset
@@ -134,12 +134,12 @@ global-thermal-pollution-auditor/
 
    * **After the Headlines Chronic Score (`ath_score`):**
 
-     $$
-     \begin{aligned}
-     \mathrm{ATH\_Score}_i &= \mathrm{Score}_i \cdot \left(1 + \frac{1}{1 + \sigma_r / 100}\right) \\
-     &\quad \cdot \min\!\left(1.5,\; \frac{\overline{\mathrm{FRP}_i}}{\mathrm{med}(\mathrm{FRP}_i) + 1}\right)
-     \end{aligned}
-     $$
+      $$
+      \begin{aligned}
+      \mathrm{ATH\_Score}_i &= \mathrm{Score}_i \cdot \left(1 + \frac{1}{1 + \sigma_r / 100}\right) \\
+      &\quad \cdot \min\!\left(1.5,\; \frac{\overline{\mathrm{FRP}_i}}{\max(\max(\mathrm{FRP}_i), 1.0)} + 0.5\right)
+      \end{aligned}
+      $$
 
    * **`after_the_headlines_chronic` Flag (1,763 clusters):** `true` when `classification` is `UNINVENTORIED_CANDIDATE` or `PERIPHERAL_ANOMALY`, $D_i \ge 3$, $f_{\mathrm{night}} \ge 0.35$, and $\sigma_r \le 250.0\text{ m}$.
 
@@ -148,7 +148,8 @@ global-thermal-pollution-auditor/
 ## 5. FastAPI Service & Interactive WebGL Explorer
 
 1. **Backend API (`apps/backend/app/main.py`):**
-   * Caches precomputed datasets in memory via `@lru_cache(maxsize=1)` and derives exact UTC timestamps (`last_seen_ts_utc`) for sub-day `recency_hours` filtering (`24h`, `48h`, `72h`).
+   * Exposes `/api/health` for deployment readiness checks and caches precomputed datasets in memory via `@lru_cache(maxsize=1)`.
+   * Derives exact UTC timestamps (`last_seen_ts_utc`) for sub-day `recency_hours` filtering (`24h`, `48h`, `72h`).
    * Normalizes unwrapped MapLibre viewport `bbox` strings and handles antimeridian-crossing bounding boxes (`min_lon > max_lon`).
    * Shares one canonical `ClusterFilterParams` dependency (24 filter/sort parameters) across `/api/clusters`, `/api/export.geojson`, and `/api/export.csv` (21 columns).
    * Serves viewport-bounded reference catalogs (`/api/facilities`, `/api/volcanoes`) with `regex=False` safe substring search.

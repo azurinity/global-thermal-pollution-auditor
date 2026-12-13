@@ -105,7 +105,7 @@ We encode *"After the Headlines"* directly into the scoring engine, API, and UI:
    $$
    \begin{aligned}
    \mathrm{ATH\_Score}_i &= \mathrm{Score}_i \cdot \left(1 + \frac{1}{1 + \sigma_r / 100}\right) \\
-   &\quad \cdot \min\!\left(1.5,\; \frac{\overline{\mathrm{FRP}_i}}{\mathrm{med}(\mathrm{FRP}_i) + 1}\right)
+   &\quad \cdot \min\!\left(1.5,\; \frac{\overline{\mathrm{FRP}_i}}{\max(\max(\mathrm{FRP}_i), 1.0)} + 0.5\right)
    \end{aligned}
    $$
 
@@ -159,7 +159,7 @@ We encode *"After the Headlines"* directly into the scoring engine, API, and UI:
 3. **High-Latitude Winter Solar Zenith Angle:** At latitudes above ~60°N during December winter solstice conditions, low solar elevation can cause afternoon VIIRS overpasses to be tagged as `"N"`, elevating `night_ratio` for Arctic oil-and-gas flaring clusters.
 4. **Cloud Cover Occlusion:** Thick tropical cloud cover blocks thermal infrared observations, making observed active-day counts ($D_i$) a conservative lower bound in equatorial regions.
 5. **Offshore Oil & Gas Flaring:** The current pipeline does not apply an Exclusive Economic Zone (EEZ) coastline mask, so uncataloged offshore rigs appear alongside onshore candidates.
-6. **Overpass Sampling Windows:** NOAA-20 and NOAA-21 VIIRS sensors observe Earth around ~1:30 PM and ~1:30 AM local solar time, naturally suppressing morning-only agricultural clutter while potentially under-sampling facilities operating solely during morning shifts.
+6. **Overpass Sampling Windows:** NOAA-20 and NOAA-21 VIIRS sensors observe Earth around ~1:30 PM and ~1:30 AM local solar time, suppressing morning-only agricultural clutter while potentially under-sampling facilities operating solely during morning shifts.
 7. **Prioritization Scores Are Not Pollution Measurements:** `priority_score` and `ath_score` rank spatiotemporal anomalies for investigation—they are not validated estimates of greenhouse gas tonnage, $\mathrm{PM_{2.5}}$ concentration, toxicity, or regulatory noncompliance.
 
 ### What We Can Responsibly Conclude
@@ -179,4 +179,4 @@ This pipeline demonstrates that open satellite thermal streams and facility-leve
 
 * Oliver Lukito — [GitHub Profile](https://github.com/azurinity)
 * Angel Chen — [GitHub Profile](https://github.com/kaikai111666888-creator)
-* Google Gemini 4 Hydrogen — [Google AI Studio Intro](https://aistudio.google.com/docs/models/gemini-4-hydrogen)
+* Gemini 4 Hydrogen — [Google AI Studio Intro](https://aistudio.google.com/docs/models/gemini-4-hydrogen)
