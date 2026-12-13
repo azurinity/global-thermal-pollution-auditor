@@ -18,25 +18,21 @@ global-thermal-pollution-auditor/
 ├── CONTRACTS.md
 ├── architecture-and-quickstart.md
 └── declarations.md
-
 ```
 
 ### Dependencies Overview
 
 * **Backend & Spatial Pipeline (`apps/backend/requirements.txt`, Python 3.11+):**
-* `pandas`, `numpy`, `pyarrow` — Chunked CSV ingestion and columnar `.parquet` storage.
-* `scikit-learn` — Haversine `DBSCAN` (`ball_tree`) spatiotemporal clustering.
-* `scipy` — 3D unit-sphere `cKDTree` nearest-neighbor spatial joins.
-* `reverse_geocoder` — Offline reverse geocoding mapped to ISO-3166 alpha-3 country codes.
-* `fastapi`, `uvicorn[standard]` — REST, GeoJSON, reference overlay, and CSV streaming endpoints.
-
+  * `pandas`, `numpy`, `pyarrow` — Chunked CSV ingestion and columnar `.parquet` storage.
+  * `scikit-learn` — Haversine `DBSCAN` (`ball_tree`) spatiotemporal clustering.
+  * `scipy` — 3D unit-sphere `cKDTree` nearest-neighbor spatial joins.
+  * `reverse_geocoder` — Offline reverse geocoding mapped to ISO-3166 alpha-3 country codes.
+  * `fastapi`, `uvicorn[standard]` — REST, GeoJSON, reference overlay, and CSV streaming endpoints.
 
 * **Frontend WebGL Explorer (`apps/frontend/package.json`, Node.js 20+ / `pnpm`):**
-* `react`, `react-dom`, `typescript`, `vite` — Component UI framework and build toolchain.
-* `maplibre-gl` — Hardware-accelerated WebGL vector/circle/heatmap map rendering.
-* `lucide-react` — Crisp UI iconography.
-
-
+  * `react`, `react-dom`, `typescript`, `vite` — Component UI framework and build toolchain.
+  * `maplibre-gl` — Hardware-accelerated WebGL vector/circle/heatmap map rendering.
+  * `lucide-react` — Crisp UI iconography.
 
 ---
 
@@ -51,10 +47,9 @@ gh repo clone azurinity/global-thermal-pollution-auditor
 # Or using standard Git:
 git clone [https://github.com/azurinity/global-thermal-pollution-auditor.git](https://github.com/azurinity/global-thermal-pollution-auditor.git)
 cd global-thermal-pollution-auditor
-
 ```
 
-Open this [Google Drive folder](https://www.google.com/search?q=https://drive.google.com/drive/folders/1RDMRO0o60CTRqrQkDWeWtNjUxO6dlAB4%3Fusp%3Dsharing) and download `data.zip`.
+Open this [Google Drive folder](https://drive.google.com/drive/folders/1RDMRO0o60CTRqrQkDWeWtNjUxO6dlAB4?usp=sharing) and download `data.zip`.
 
 Extract the downloaded `data.zip` into the root of the cloned repository so `data/raw/` and `data/processed/` sit alongside `apps/`. *(Large raw CSV/Parquet archives are excluded from GitHub due to file size limits.)*
 
@@ -76,7 +71,6 @@ python -m pipeline.cluster_hotspots
 
 # Start FastAPI server on [http://127.0.0.1:8000](http://127.0.0.1:8000)
 uvicorn app.main:app --reload --port 8000
-
 ```
 
 ---
@@ -89,7 +83,6 @@ Open a second terminal at the repository root:
 cd apps/frontend
 pnpm install
 pnpm dev
-
 ```
 
 Open `http://localhost:5173/` in your browser.

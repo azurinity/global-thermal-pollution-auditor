@@ -50,7 +50,7 @@ This matters particularly for smaller or less-documented operations that often s
 - Off-grid waste incineration sites.
 - Undocumented oil and gas flares.
 
-These uninventoried emitters can drive severe localized $\text{PM}_{2.5}$ air pollution while creating systematic downward bias in regional emissions estimates. Our approach looks at the problem from the opposite direction: instead of starting from known facility lists, we start from global satellite thermal observations and compare them against existing registries. If a stationary, multi-day heat signal repeatedly appears $>5\text{ km}$ from any cataloged facility or Holocene volcano, it becomes a concrete candidate for optical satellite and field verification.
+These uninventoried emitters can drive severe localized $\mathrm{PM_{2.5}}$ air pollution while creating systematic downward bias in regional emissions estimates. Our approach looks at the problem from the opposite direction: instead of starting from known facility lists, we start from global satellite thermal observations and compare them against existing registries. If a stationary, multi-day heat signal repeatedly appears $>5\text{ km}$ from any cataloged facility or Holocene volcano, it becomes a concrete candidate for optical satellite and field verification.
 
 ---
 
@@ -72,7 +72,7 @@ These uninventoried emitters can drive severe localized $\text{PM}_{2.5}$ air po
 We chose this problem because the necessary observational and reference datasets already exist as structured tabular records with WGS84 coordinates—meaning we do not need to build a new satellite sensor or train a deep-learning model from scratch, and can instead focus on spatial clustering, spherical indexing, and interactive verification.
 
 ### Technical Approach
-1. **Haversine DBSCAN Clustering (`sklearn.cluster.DBSCAN`):** Groups nearby 375m VIIRS thermal detections into stationary multi-day spatial clusters ($\epsilon = 500\text{ m}$, $\text{min\_samples} = 3$, active across $D_i \ge 2$ distinct days).
+1. **Haversine DBSCAN Clustering (`sklearn.cluster.DBSCAN`):** Groups nearby 375m VIIRS thermal detections into stationary multi-day spatial clusters ($\epsilon = 500\text{ m}$, `min_samples = 3`, active across $D_i \ge 2$ distinct days).
 2. **3D Unit-Sphere Spatial Join (`scipy.spatial.cKDTree`):** Projects WGS84 coordinates onto a 3D unit sphere to compute exact great-circle distances against cataloged Climate TRACE facilities and Smithsonian GVP volcanoes while accounting for Earth's curvature and the $\pm 180^\circ$ antimeridian.
 
 These methods process hundreds of thousands of global detections in seconds on standard CPU hardware without requiring GPU training.
@@ -92,12 +92,24 @@ Large wildfires and dramatic environmental emergencies capture immediate headlin
 
 We encode *"After the Headlines"* directly into the scoring engine, API, and UI:
 
-1. **Blind-Spot Priority Score:** Combines multi-day recurrence ($D_i$), average Fire Radiative Power ($\overline{\text{FRP}}_i$), and nighttime detection proportion ($f_{\text{night}}$) ($0$ for volcanic clusters):
-   $$\text{Score}_i = D_i \cdot \ln(1 + \overline{\text{FRP}}_i) \cdot (1 + f_{\text{night}})$$
+1. **Blind-Spot Priority Score:** Combines multi-day recurrence ($D_i$), average Fire Radiative Power ($\overline{\mathrm{FRP}_i}$), and nighttime detection proportion ($f_{\mathrm{night}}$) ($0$ for volcanic clusters):
+
+   $$
+   \mathrm{Score}_i = D_i \cdot \ln\!\left(1 + \overline{\mathrm{FRP}_i}\right) \cdot \left(1 + f_{\mathrm{night}}\right)
+   $$
+
 2. **"After the Headlines" Chronic Score (`ath_score`):** Modulates the base priority score to reward tight point-source spatial compactness ($\sigma_r$) and steady radiant output over erratic wildfire-like flare-ups:
-   $$\text{ATH\_Score}_i = \text{Score}_i \cdot \left(1 + \frac{1}{1 + \sigma_r / 100}\right) \cdot \min\left(1.5,\; \frac{\overline{\text{FRP}}_i}{\max(\max\text{FRP}_i, 1.0)} + 0.5\right)$$
+
+   $$
+   \begin{aligned}
+   \mathrm{ATH\_Score}_i &= \mathrm{Score}_i \cdot \left(1 + \frac{1}{1 + \sigma_r / 100}\right) \\
+   &\quad \cdot \min\!\left(1.5,\; \frac{\overline{\mathrm{FRP}_i}}{\mathrm{med}(\mathrm{FRP}_i) + 1}\right)
+   \end{aligned}
+   $$
+
    *(Note: `priority_score` and `ath_score` are project-defined prioritization heuristics for ranking investigation candidates, not calibrated measurements of emissions or toxicity.)*
-3. **Chronic Off-Cycle Flag (`after_the_headlines_chronic`):** Flags `UNINVENTORIED_CANDIDATE` or `PERIPHERAL_ANOMALY` clusters active across $D_i \ge 3$ distinct days, with nighttime ratio $f_{\text{night}} \ge 0.35$ and spatial spread $\sigma_r \le 250\text{ m}$.
+
+3. **Chronic Off-Cycle Flag (`after_the_headlines_chronic`):** Flags `UNINVENTORIED_CANDIDATE` or `PERIPHERAL_ANOMALY` clusters active across $D_i \ge 3$ distinct days, with nighttime ratio $f_{\mathrm{night}} \ge 0.35$ and spatial spread $\sigma_r \le 250\text{ m}$.
 4. **Interactive Map Lens & Presets:** Toggling **"After the Headlines" Lens** (`?after_headlines_only=true&sort_by=ath_score`) or selecting investigative presets (**ATH Industrial**, **Brick / Lime Kilns**, **Undocumented Flares**, **Plant Expansions**, **Active Last 48h**) isolates **1,763** chronic nocturnal point-source candidates.
 
 ---
@@ -112,12 +124,12 @@ We encode *"After the Headlines"* directly into the scoring engine, API, and UI:
 | **Smithsonian GVP Volcanic Centers** | Holocene volcano exclusion catalog | **1,209** |
 | **Raw VIIRS Rows Processed** | NOAA-20 (`J1`) and NOAA-21 (`J2`) 7-day feeds | **643,285** |
 | **VIIRS Detections Retained** | Nominal and high confidence (`n`, `h`) | **580,209** |
-| **Persistent Multi-Day Clusters** | Haversine DBSCAN ($\epsilon = 500\text{ m}$, $\text{min\_samples} = 3$, $D_i \ge 2\text{ days}$) | **16,103** |
-| `UNINVENTORIED_CANDIDATE` | $d_{\text{volcano}} > 5.0\text{ km}$ and $d_{\text{facility}} > 5.0\text{ km}$ | **14,334** |
-| `CATALOGED_MATCH` | $d_{\text{volcano}} > 5.0\text{ km}$ and $d_{\text{facility}} \le 1.5\text{ km}$ | **1,238** |
-| `PERIPHERAL_ANOMALY` | $d_{\text{volcano}} > 5.0\text{ km}$ and $1.5\text{ km} < d_{\text{facility}} \le 5.0\text{ km}$ | **505** |
-| `VOLCANIC_ACTIVITY` | $d_{\text{volcano}} \le 5.0\text{ km}$ | **26** |
-| **"After the Headlines" Chronic Emitters** | Uninventoried/peripheral, $D_i \ge 3\text{d}$, $f_{\text{night}} \ge 0.35$, $\sigma_r \le 250\text{ m}$ | **1,763** |
+| **Persistent Multi-Day Clusters** | Haversine DBSCAN ($\epsilon = 500\text{ m}$, `min_samples = 3`, $D_i \ge 2\text{ days}$) | **16,103** |
+| `UNINVENTORIED_CANDIDATE` | $d_{\mathrm{volcano}} > 5.0\text{ km}$ and $d_{\mathrm{facility}} > 5.0\text{ km}$ | **14,334** |
+| `CATALOGED_MATCH` | $d_{\mathrm{volcano}} > 5.0\text{ km}$ and $d_{\mathrm{facility}} \le 1.5\text{ km}$ | **1,238** |
+| `PERIPHERAL_ANOMALY` | $d_{\mathrm{volcano}} > 5.0\text{ km}$ and $1.5\text{ km} < d_{\mathrm{facility}} \le 5.0\text{ km}$ | **505** |
+| `VOLCANIC_ACTIVITY` | $d_{\mathrm{volcano}} \le 5.0\text{ km}$ | **26** |
+| **"After the Headlines" Chronic Emitters** | Uninventoried/peripheral, $D_i \ge 3\text{d}$, $f_{\mathrm{night}} \ge 0.35$, $\sigma_r \le 250\text{ m}$ | **1,763** |
 
 ### Top 15 Countries by Uninventoried Candidate Count
 
@@ -141,12 +153,12 @@ We encode *"After the Headlines"* directly into the scoring engine, API, and UI:
 ## 06. Honesty & Known Limitations
 
 1. **Satellite Resolution Cannot Establish Legal Ownership:** VIIRS has a nominal spatial resolution of 375m × 375m at nadir. Flagged coordinates identify a persistent thermal detection area rather than a specific building, machine, or legal operator; high-resolution optical imagery or ground inspection is required to verify the source.
-2. **Seasonal Agricultural & Savanna Burning:** Recurring crop-residue or savanna fires on fixed plots in dry-season belts (e.g., Sub-Saharan Africa, Northern Australia, Brazil) can pass multi-day persistence thresholds. Nighttime detection ratios ($f_{\text{night}}$) and spatial compactness ($\sigma_r \le 250\text{ m}$) suppress daytime-only burns but do not eliminate all biomass burning.
+2. **Seasonal Agricultural & Savanna Burning:** Recurring crop-residue or savanna fires on fixed plots in dry-season belts (e.g., Sub-Saharan Africa, Northern Australia, Brazil) can pass multi-day persistence thresholds. Nighttime detection ratios ($f_{\mathrm{night}}$) and spatial compactness ($\sigma_r \le 250\text{ m}$) suppress daytime-only burns but do not eliminate all biomass burning.
 3. **High-Latitude Winter Solar Zenith Angle:** At latitudes above ~60°N during December winter solstice conditions, low solar elevation can cause afternoon VIIRS overpasses to be tagged as `"N"`, elevating `night_ratio` for Arctic oil-and-gas flaring clusters.
 4. **Cloud Cover Occlusion:** Thick tropical cloud cover blocks thermal infrared observations, making observed active-day counts ($D_i$) a conservative lower bound in equatorial regions.
 5. **Offshore Oil & Gas Flaring:** The current pipeline does not apply an Exclusive Economic Zone (EEZ) coastline mask, so uncataloged offshore rigs appear alongside onshore candidates.
 6. **Overpass Sampling Windows:** NOAA-20 and NOAA-21 VIIRS sensors observe Earth around ~1:30 PM and ~1:30 AM local solar time, naturally suppressing morning-only agricultural clutter while potentially under-sampling facilities operating solely during morning shifts.
-7. **Prioritization Scores Are Not Pollution Measurements:** `priority_score` and `ath_score` rank spatiotemporal anomalies for investigation—they are not validated estimates of greenhouse gas tonnage, $\text{PM}_{2.5}$ concentration, toxicity, or regulatory noncompliance.
+7. **Prioritization Scores Are Not Pollution Measurements:** `priority_score` and `ath_score` rank spatiotemporal anomalies for investigation—they are not validated estimates of greenhouse gas tonnage, $\mathrm{PM_{2.5}}$ concentration, toxicity, or regulatory noncompliance.
 
 ### What We Can Responsibly Conclude
 This pipeline demonstrates that open satellite thermal streams and facility-level emissions inventories can be systematically cross-referenced at global scale to surface reproducible blind-spot candidates. Rather than claiming that all 14,334 uninventoried candidates are industrial polluters, the tool makes potential registry gaps visible, explains why each cluster was flagged, and equips investigators with exportable evidence and optical satellite verification links.

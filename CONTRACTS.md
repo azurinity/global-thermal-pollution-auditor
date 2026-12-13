@@ -84,7 +84,6 @@ Standard RFC 7946 GeoJSON `FeatureCollection` (**16,103** features) sorted desce
     }
   ]
 }
-
 ```
 
 ### 2.2 `audit_clusters.json`
@@ -92,20 +91,17 @@ Standard RFC 7946 GeoJSON `FeatureCollection` (**16,103** features) sorted desce
 Top-level JSON object containing global telemetry (`summary`) and per-cluster full records (`details_by_id`).
 
 * **`summary`:**
-* `generated_at_utc` (`string`): ISO-8601 UTC build timestamp.
-* `window_start_utc` (`string`): Earliest `acq_date` (`YYYY-MM-DD`).
-* `window_end_utc` (`string`): Latest `acq_date` (`YYYY-MM-DD`).
-* `total_detections_processed` (`number`): Nominal/high-confidence VIIRS rows (`580209`).
-* `total_clusters` (`number`): Persistent clusters with `distinct_days >= 2` (`16103`).
-* `classification_counts` (`Record<Classification, number>`): Counts per classification tier.
-* `after_the_headlines_chronic_count` (`number`): Count of chronic uninventoried/peripheral clusters (`1763`).
-* `top_countries_uninventoried` (`Array<{ iso3: string; count: number }>`): Top 15 countries ranked by `UNINVENTORIED_CANDIDATE` count.
-
+  * `generated_at_utc` (`string`): ISO-8601 UTC build timestamp.
+  * `window_start_utc` (`string`): Earliest `acq_date` (`YYYY-MM-DD`).
+  * `window_end_utc` (`string`): Latest `acq_date` (`YYYY-MM-DD`).
+  * `total_detections_processed` (`number`): Nominal/high-confidence VIIRS rows (`580209`).
+  * `total_clusters` (`number`): Persistent clusters with `distinct_days >= 2` (`16103`).
+  * `classification_counts` (`Record<Classification, number>`): Counts per classification tier.
+  * `after_the_headlines_chronic_count` (`number`): Count of chronic uninventoried/peripheral clusters (`1763`).
+  * `top_countries_uninventoried` (`Array<{ iso3: string; count: number }>`): Top 15 countries ranked by `UNINVENTORIED_CANDIDATE` count.
 
 * **`details_by_id[cluster_id]`:**
-* Contains all `ClusterProperties` fields plus `lat` (`number`), `lon` (`number`), `nearest_facilities` (`NearestFacility[]`, up to 3 nearest facilities), and `detections` (`Array<{ acq_date, acq_time, satellite, frp, daynight, bright_ti4 }>`).
-
-
+  * Contains all `ClusterProperties` fields plus `lat` (`number`), `lon` (`number`), `nearest_facilities` (`NearestFacility[]`, up to 3 nearest facilities), and `detections` (`Array<{ acq_date, acq_time, satellite, frp, daynight, bright_ti4 }>`).
 
 ---
 
@@ -126,14 +122,14 @@ Returns the `summary` object from `audit_clusters.json` (`HTTP 503` if precomput
 Shared across `GET /api/clusters`, `GET /api/export.geojson`, and `GET /api/export.csv` (pagination `limit` applies to `/api/clusters` only):
 
 | Query Parameter | Type | Default | Description |
-| --- | --- | --- | --- |
-| `bbox` | `string | null` | `null` | `min_lon,min_lat,max_lon,max_lat` (supports unwrapped longitudes & antimeridian wrap). |
-| `classifications` | `string | null` | `null` | Comma-separated subset of `UNINVENTORIED_CANDIDATE`, `PERIPHERAL_ANOMALY`, `CATALOGED_MATCH`, `VOLCANIC_ACTIVITY`. |
+| :--- | :--- | :--- | :--- |
+| `bbox` | `string \| null` | `null` | `min_lon,min_lat,max_lon,max_lat` (supports unwrapped longitudes & antimeridian wrap). |
+| `classifications` | `string \| null` | `null` | Comma-separated subset of `UNINVENTORIED_CANDIDATE`, `PERIPHERAL_ANOMALY`, `CATALOGED_MATCH`, `VOLCANIC_ACTIVITY`. |
 | `after_headlines_only` | `boolean` | `false` | When `true`, retains only `after_the_headlines_chronic == true`. |
-| `countries` | `string | null` | `null` | Comma-separated ISO-3166 alpha-3 codes (e.g., `IND,IDN,IRQ`). |
+| `countries` | `string \| null` | `null` | Comma-separated ISO-3166 alpha-3 codes (e.g., `IND,IDN,IRQ`). |
 | `min_lat` / `max_lat` | `float` | `-90.0` / `90.0` | Latitude band bounds in decimal degrees (`[-90, 90]`). |
 | `min_facility_km` / `max_facility_km` | `float` | `0.0` / `10000.0` | Distance range (km) to nearest cataloged Climate TRACE facility. |
-| `sectors` | `string | null` | `null` | Comma-separated nearest-facility sectors (`power`, `manufacturing`, `fossil-fuel-operations`, `waste`, `mineral-extraction`). |
+| `sectors` | `string \| null` | `null` | Comma-separated nearest-facility sectors (`power`, `manufacturing`, `fossil-fuel-operations`, `waste`, `mineral-extraction`). |
 | `min_volcano_km` | `float` | `0.0` | Minimum clearance distance (km) from nearest Holocene volcano. |
 | `min_days` / `max_days` | `int` | `2` / `30` | Active distinct-day count range (`[1, 30]`). |
 | `max_spread_m` | `float` | `5000.0` | Maximum RMS spatial spread $\sigma_r$ in meters. |
@@ -144,7 +140,7 @@ Shared across `GET /api/clusters`, `GET /api/export.geojson`, and `GET /api/expo
 | `min_night_ratio` / `max_night_ratio` | `float` | `0.0` / `1.0` | Nighttime overpass fraction range (`[0, 1]`). |
 | `recency_hours` | `int` | `0` | `0` = all 7d; `> 0` filters clusters seen within `N` hours of dataset max UTC timestamp (`last_seen_ts_utc`). |
 | `min_score` | `float` | `0.0` | Minimum `priority_score`. |
-| `search` | `string | null` | `null` | Case-insensitive substring match against `cluster_id`, `iso3_country`, `nearest_facility.source_name`, `nearest_facility.subsector`, and `nearest_volcano.name`. |
+| `search` | `string \| null` | `null` | Case-insensitive substring match against `cluster_id`, `iso3_country`, `nearest_facility.source_name`, `nearest_facility.subsector`, and `nearest_volcano.name`. |
 | `sort_by` | `string` | `"priority_score"` | One of `priority_score`, `ath_score`, `mean_frp_mw`, `max_frp_mw`, `distinct_days`, `detection_count`, `spatial_spread_m` (ascending), `nearest_facility_km`, `last_seen_utc`. |
 | `limit` | `int` | `1000` | Maximum features returned by `/api/clusters` (`0` = all matching features; max `5000`). |
 
@@ -164,7 +160,7 @@ Returns the enriched `ClusterDetail` object for `cluster_id` (case-insensitive) 
 
 * **`GET /api/export.geojson`:** Streams `Content-Disposition: attachment; filename=audit_clusters_export.geojson` containing all matching features without pagination truncation.
 * **`GET /api/export.csv`:** Streams `Content-Disposition: attachment; filename=audit_clusters_export.csv` with **21 columns**:
-`cluster_id`, `iso3_country`, `classification`, `after_the_headlines_chronic`, `priority_score`, `ath_score`, `lat`, `lon`, `distinct_days`, `detection_count`, `night_ratio`, `mean_frp_mw`, `max_frp_mw`, `spatial_spread_m`, `first_seen_utc`, `last_seen_utc`, `nearest_facility_name`, `nearest_facility_sector`, `nearest_facility_subsector`, `nearest_facility_km`, `nearest_volcano_km`.
+  `cluster_id`, `iso3_country`, `classification`, `after_the_headlines_chronic`, `priority_score`, `ath_score`, `lat`, `lon`, `distinct_days`, `detection_count`, `night_ratio`, `mean_frp_mw`, `max_frp_mw`, `spatial_spread_m`, `first_seen_utc`, `last_seen_utc`, `nearest_facility_name`, `nearest_facility_sector`, `nearest_facility_subsector`, `nearest_facility_km`, `nearest_volcano_km`.
 
 ---
 
@@ -183,12 +179,10 @@ Returns the enriched `ClusterDetail` object for `cluster_id` (case-insensitive) 
 
 * **GeoJSON Sources:** `clusters`, `facilities`, `volcanoes`, `facility-link`, `selected-cluster`.
 * **Map Layers (bottom-to-top render order):**
-1. `clusters-heatmap` (`heatmap` — optional FRP-weighted density visualization)
-2. `facilities-circle` (`circle` — Climate TRACE reference catalog overlay)
-3. `volcanoes-circle` (`circle` — Smithsonian GVP Holocene volcano overlay)
-4. `facility-link-line` (`line` — dashed cyan vector connecting selected cluster to nearest facility)
-5. `facility-target-circle` (`circle` — cyan target ring at nearest facility coordinates)
-6. `clusters-circle` (`circle` — interactive primary cluster markers with dynamic size/color expressions)
-7. `selected-cluster-ring` (`circle` — cyan selection halo around the currently inspected cluster)
-
-
+  1. `clusters-heatmap` (`heatmap` — optional FRP-weighted density visualization)
+  2. `facilities-circle` (`circle` — Climate TRACE reference catalog overlay)
+  3. `volcanoes-circle` (`circle` — Smithsonian GVP Holocene volcano overlay)
+  4. `facility-link-line` (`line` — dashed cyan vector connecting selected cluster to nearest facility)
+  5. `facility-target-circle` (`circle` — cyan target ring at nearest facility coordinates)
+  6. `clusters-circle` (`circle` — interactive primary cluster markers with dynamic size/color expressions)
+  7. `selected-cluster-ring` (`circle` — cyan selection halo around the currently inspected cluster)
