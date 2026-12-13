@@ -28,11 +28,10 @@ gh repo clone azurinity/global-thermal-pollution-auditor
 git clone https://github.com/azurinity/global-thermal-pollution-auditor.git
 ```
 
-Open the Google Drive link below, and download `data.zip`.
-https://drive.google.com/drive/folders/1RDMRO0o60CTRqrQkDWeWtNjUxO6dlAB4?usp=sharing
+Open this Google Drive [https://drive.google.com/drive/folders/1RDMRO0o60CTRqrQkDWeWtNjUxO6dlAB4?usp=sharing](link), and download `data.zip`.
 
 Extract the downloaded `data.zip` into the root of the cloned repository. That's it.
-(Data cannot be pushed into GitHub remote repository due to its size.)
+(Data cannot be pushed into GitHub remote repository due to its size. Thanks for your understanding.)
 
 ### 2. Backend & Spatial Pipeline Setup
 

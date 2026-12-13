@@ -9,13 +9,15 @@ An open-source geospatial auditing pipeline, FastAPI service, and interactive We
 ## AI Development & Chat Logs
 
 In accordance with hackathon transparency guidelines, the full AI-assisted engineering and architecture conversations used to build this repository are linked below:
-
-| Workflow Stage | Scope Covered | Chat / Session Link |
-| :--- | :--- | :--- |
-| **01. Architecture & Pipeline Scaffolding** | Repository layout, SpreadsheetML volcano parser, Climate TRACE GADM deduplication, Haversine DBSCAN, 3D `cKDTree` join, and *"After the Headlines"* scoring model | `[Paste AI Chat Link 1 Here]` |
-| **02. Modular Frontend & Theme System** | Refactoring into feature-sliced React 19 + TypeScript modules (`filters/`, `inspector/`, `map/`), Light/Dark/System theme engine, and MapLibre GL integration | `[Paste AI Chat Link 2 Here]` |
-| **03. Granular Controls & Spatial Hardening** | 24-parameter `ClusterFilterParams`, investigative & regional presets, antimeridian/spherical centroid math, exact UTC recency filtering, and reference catalog overlays | `[Paste AI Chat Link 3 Here]` |
-| **04. UI Design System & Pre-Submission Audit** | Reusable UI primitives, toast feedback, clipboard evidence briefs, `AbortController` race-condition guards, and final codebase verification | `[Paste AI Chat Link 4 Here]` |
+* [https://share.gemini.google/bsympWoZTs6f](1st conversation)
+* [https://share.gemini.google/5o1mLBsSTDse](2nd conversation)
+* [https://share.gemini.google/dIsIxalmKc0k](3rd conversation)
+* [https://share.gemini.google/pmDuJZHUxtGv](4th conversation)
+* [https://share.gemini.google/UA0QsJt0WXlp](5th conversation)
+* [https://share.gemini.google/7tTssWHS35QU](6th conversation)
+* [https://share.gemini.google/Us2h4oCsGlfo](7th conversation)
+* [https://share.gemini.google/ds3zLlC7BX5Q](8th conversation)
+* [https://share.gemini.google/4pFUo1i1o8Yo](9th conversation)
 
 ---
 
