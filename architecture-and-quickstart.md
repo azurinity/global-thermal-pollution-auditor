@@ -64,12 +64,6 @@ python -m venv .venv      # or, use "py" instead of "python" if you use the "py"
 .\.venv\Scripts\Activate.ps1        # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
 
-# Compile Climate TRACE (155,448 point sources) & GVP Volcanoes (1,209)
-python -m pipeline.build_reference_index
-
-# Cluster 643,285 global VIIRS detections & generate audit GeoJSON/JSON
-python -m pipeline.cluster_hotspots
-
 # Start FastAPI server on http://127.0.0.1:8000
 uvicorn app.main:app --reload --port 8000
 ```
