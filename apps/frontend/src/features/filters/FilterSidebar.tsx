@@ -76,6 +76,10 @@ interface FilterSidebarProps {
   onResetFilters: () => void;
 }
 
+function clampLatitude(val: number): number {
+  return Math.max(-90, Math.min(90, val));
+}
+
 export function FilterSidebar({
   summary,
   filters,
@@ -98,6 +102,8 @@ export function FilterSidebar({
   onResetFilters,
 }: FilterSidebarProps) {
   const [countryDraft, setCountryDraft] = useState("");
+  const [minLatDraft, setMinLatDraft] = useState<string | null>(null);
+  const [maxLatDraft, setMaxLatDraft] = useState<string | null>(null);
   const [openSections, setOpenSections] = useState({
     geo: true,
     thermal: true,
@@ -129,6 +135,8 @@ export function FilterSidebar({
   };
 
   const handleLatitudeBandChange = (mode: LatitudeBandMode) => {
+    setMinLatDraft(null);
+    setMaxLatDraft(null);
     if (mode === "all") {
       onPatchFilters({ latitudeBand: "all", minLat: -90, maxLat: 90 });
     } else if (mode === "non_polar") {
@@ -141,6 +149,20 @@ export function FilterSidebar({
       });
     } else {
       onUpdateFilter("latitudeBand", "custom");
+    }
+  };
+
+  const handleCustomLatChange = (field: "minLat" | "maxLat", raw: string) => {
+    if (field === "minLat") {
+      setMinLatDraft(raw);
+    } else {
+      setMaxLatDraft(raw);
+    }
+    const trimmed = raw.trim();
+    if (!/^-?\d+(\.\d+)?$/.test(trimmed)) return;
+    const parsed = Number(trimmed);
+    if (Number.isFinite(parsed)) {
+      onUpdateFilter(field, clampLatitude(parsed));
     }
   };
 
@@ -183,7 +205,7 @@ export function FilterSidebar({
         <ThemeToggle />
       </header>
 
-      {/* 1A. One-Click Investigative Presets */}
+      {/* One-Click Investigative Presets */}
       <section className="filter-group">
         <div className="filter-group__header">
           <span className="filter-group__label">
@@ -193,7 +215,11 @@ export function FilterSidebar({
           <button
             type="button"
             className="text-action-btn"
-            onClick={onResetFilters}
+            onClick={() => {
+              setMinLatDraft(null);
+              setMaxLatDraft(null);
+              onResetFilters();
+            }}
             title="Reset all filters & settings"
           >
             <RotateCcw size={11} />
@@ -206,7 +232,11 @@ export function FilterSidebar({
             <button
               key={preset.id}
               type="button"
-              onClick={() => onApplyInvestigativePreset(preset.id)}
+              onClick={() => {
+                setMinLatDraft(null);
+                setMaxLatDraft(null);
+                onApplyInvestigativePreset(preset.id);
+              }}
               title={preset.description}
               className={`hotspot-chip ${
                 activePresetId === preset.id ? "is-active" : ""
@@ -326,7 +356,7 @@ export function FilterSidebar({
 
         {openSections.geo && (
           <div className="accordion-body">
-            {/* Phase 2B: Viewport bbox loading mode */}
+            {/* Viewport bbox loading mode */}
             <label
               className={`toggle-banner ${filters.viewportOnly ? "is-active" : ""}`}
             >
@@ -341,7 +371,11 @@ export function FilterSidebar({
               <div className="toggle-banner__text">
                 <strong>Load Clusters in Current Viewport (bbox)</strong>
                 <span>
-                  Query all 16,103 clusters inside active map bounds on pan/zoom
+                  Query all{" "}
+                  {summary
+                    ? summary.total_persistent_clusters.toLocaleString()
+                    : "persistent"}{" "}
+                  clusters inside active map bounds on pan/zoom
                 </span>
               </div>
             </label>
@@ -389,7 +423,11 @@ export function FilterSidebar({
                     <button
                       key={reg.id}
                       type="button"
-                      onClick={() => onApplyRegionPreset(reg)}
+                      onClick={() => {
+                        setMinLatDraft(null);
+                        setMaxLatDraft(null);
+                        onApplyRegionPreset(reg);
+                      }}
                       className={`hotspot-chip ${isActive ? "is-active" : ""}`}
                     >
                       {reg.label}
@@ -453,10 +491,11 @@ export function FilterSidebar({
                       className="text-input"
                       min={-90}
                       max={90}
-                      value={filters.minLat}
+                      value={minLatDraft ?? String(filters.minLat)}
                       onChange={(e) =>
-                        onUpdateFilter("minLat", Number(e.target.value))
+                        handleCustomLatChange("minLat", e.target.value)
                       }
+                      onBlur={() => setMinLatDraft(null)}
                     />
                   </label>
                   <label className="compact-field">
@@ -466,10 +505,11 @@ export function FilterSidebar({
                       className="text-input"
                       min={-90}
                       max={90}
-                      value={filters.maxLat}
+                      value={maxLatDraft ?? String(filters.maxLat)}
                       onChange={(e) =>
-                        onUpdateFilter("maxLat", Number(e.target.value))
+                        handleCustomLatChange("maxLat", e.target.value)
                       }
+                      onBlur={() => setMaxLatDraft(null)}
                     />
                   </label>
                 </div>
@@ -595,7 +635,7 @@ export function FilterSidebar({
 
         {openSections.thermal && (
           <div className="accordion-body">
-            {/* Phase 2A: Dual-Satellite Confirmation */}
+            {/* Dual-Satellite Confirmation */}
             <label
               className={`toggle-banner ${filters.dualSatelliteOnly ? "is-active" : ""}`}
             >
@@ -877,7 +917,7 @@ export function FilterSidebar({
 
         {openSections.visuals && (
           <div className="accordion-body">
-            {/* Phase 2C: Reference Overlays */}
+            {/* Reference Overlays */}
             <div className="filter-group">
               <span className="filter-group__label">
                 Reference Catalog Overlays

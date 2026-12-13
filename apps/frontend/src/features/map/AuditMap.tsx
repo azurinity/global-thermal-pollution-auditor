@@ -9,6 +9,7 @@ import {
 } from "../../config/audit";
 import { useTheme } from "../../context/theme";
 import type {
+  Classification,
   ClusterDetail,
   ClusterFeatureCollection,
   MapBoundsTuple,
@@ -35,6 +36,14 @@ const EMPTY_FC = {
   features: [],
 };
 
+function escapeHtml(value: unknown): string {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
 function buildCircleRadiusExpression(
   metric: MapSizeMetric,
 ): maplibregl.DataDrivenPropertyValueSpecification<number> {
@@ -43,7 +52,7 @@ function buildCircleRadiusExpression(
       return [
         "interpolate",
         ["linear"],
-        ["get", "mean_frp_mw"],
+        ["coalesce", ["get", "mean_frp_mw"], 1],
         1,
         4.5,
         15,
@@ -55,7 +64,7 @@ function buildCircleRadiusExpression(
       return [
         "interpolate",
         ["linear"],
-        ["get", "ath_score"],
+        ["coalesce", ["get", "ath_score"], 0],
         5,
         4.5,
         25,
@@ -67,7 +76,7 @@ function buildCircleRadiusExpression(
       return [
         "interpolate",
         ["linear"],
-        ["get", "detection_count"],
+        ["coalesce", ["get", "detection_count"], 3],
         3,
         4.5,
         15,
@@ -79,7 +88,15 @@ function buildCircleRadiusExpression(
       return 6;
     case "distinct_days":
     default:
-      return ["interpolate", ["linear"], ["get", "distinct_days"], 2, 5, 8, 12];
+      return [
+        "interpolate",
+        ["linear"],
+        ["coalesce", ["get", "distinct_days"], 2],
+        2,
+        5,
+        8,
+        12,
+      ];
   }
 }
 
@@ -91,7 +108,7 @@ function buildCircleColorExpression(
       return [
         "interpolate",
         ["linear"],
-        ["get", "ath_score"],
+        ["coalesce", ["get", "ath_score"], 0],
         5,
         "#38bdf8",
         20,
@@ -103,7 +120,7 @@ function buildCircleColorExpression(
       return [
         "interpolate",
         ["linear"],
-        ["get", "night_ratio"],
+        ["coalesce", ["get", "night_ratio"], 0],
         0,
         "#fbbf24",
         0.5,
@@ -115,7 +132,7 @@ function buildCircleColorExpression(
       return [
         "interpolate",
         ["linear"],
-        ["get", "mean_frp_mw"],
+        ["coalesce", ["get", "mean_frp_mw"], 1],
         1,
         "#fde047",
         15,
@@ -230,12 +247,30 @@ export function AuditMap({
     const facSrc = map.getSource("nearest-facility-point") as
       | maplibregl.GeoJSONSource
       | undefined;
+    const selSrc = map.getSource("selected-cluster") as
+      | maplibregl.GeoJSONSource
+      | undefined;
 
     if (!detail) {
       connSrc?.setData(EMPTY_FC);
       facSrc?.setData(EMPTY_FC);
+      selSrc?.setData(EMPTY_FC);
       return;
     }
+
+    selSrc?.setData({
+      type: "FeatureCollection",
+      features: [
+        {
+          type: "Feature",
+          geometry: {
+            type: "Point",
+            coordinates: [detail.lon, detail.lat],
+          },
+          properties: {},
+        },
+      ],
+    });
 
     connSrc?.setData({
       type: "FeatureCollection",
@@ -311,6 +346,13 @@ export function AuditMap({
         });
       }
 
+      if (!map.getSource("selected-cluster")) {
+        map.addSource("selected-cluster", {
+          type: "geojson",
+          data: EMPTY_FC,
+        });
+      }
+
       if (!map.getLayer("cluster-heatmap")) {
         map.addLayer({
           id: "cluster-heatmap",
@@ -324,7 +366,7 @@ export function AuditMap({
             "heatmap-weight": [
               "interpolate",
               ["linear"],
-              ["get", "ath_score"],
+              ["coalesce", ["get", "ath_score"], 0],
               0,
               0.2,
               50,
@@ -377,7 +419,7 @@ export function AuditMap({
               6.5,
             ],
             "circle-color": "#a78bfa",
-            "circle-opacity": 0.65,
+            "circle-opacity": 0.7,
             "circle-stroke-width": 1.2,
             "circle-stroke-color": "#4c1d95",
           },
@@ -400,7 +442,7 @@ export function AuditMap({
               5.5,
             ],
             "circle-color": "#06b6d4",
-            "circle-opacity": 0.65,
+            "circle-opacity": 0.7,
             "circle-stroke-width": 1,
             "circle-stroke-color": "#0e7490",
           },
@@ -434,6 +476,21 @@ export function AuditMap({
         });
       }
 
+      if (!map.getLayer("selected-cluster-ring")) {
+        map.addLayer({
+          id: "selected-cluster-ring",
+          type: "circle",
+          source: "selected-cluster",
+          paint: {
+            "circle-radius": 14,
+            "circle-color": "transparent",
+            "circle-stroke-width": 2.5,
+            "circle-stroke-color": "#38bdf8",
+            "circle-stroke-opacity": 0.95,
+          },
+        });
+      }
+
       if (!map.getLayer("cluster-circles")) {
         map.addLayer({
           id: "cluster-circles",
@@ -454,7 +511,6 @@ export function AuditMap({
     [syncOverlaySources],
   );
 
-  // Initialize MapLibre instance once
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
 
@@ -490,21 +546,24 @@ export function AuditMap({
       installCustomLayers(map);
     });
 
-    // Cluster hover tooltip
     map.on("mousemove", "cluster-circles", (e) => {
       map.getCanvas().style.cursor = "pointer";
-      const feat = e.features?.[0];
-      const props = feat?.properties;
+      const props = e.features?.[0]?.properties;
       if (!props || !e.lngLat) return;
 
+      const cls = String(
+        props.classification ?? "UNINVENTORIED_CANDIDATE",
+      ) as Classification;
+      const clsLabel = CLASSIFICATION_META[cls]?.shortLabel ?? cls;
       const nightPct = Math.round(Number(props.night_ratio ?? 0) * 100);
+
       hoverPopup
         .setLngLat(e.lngLat)
         .setHTML(
           `<div class="map-tooltip">
-            <strong>${props.cluster_id}</strong> (${props.iso3_country})<br/>
-            <span>ATH: <b>${props.ath_score}</b> &bull; ${props.distinct_days}d &bull; ${nightPct}% night</span><br/>
-            <span>FRP: <b>${props.mean_frp_mw} MW</b> &bull; &sigma; ${props.spatial_spread_m}m</span>
+            <strong>${escapeHtml(props.cluster_id)}</strong> (${escapeHtml(props.iso3_country)}) &middot; ${escapeHtml(clsLabel)}<br/>
+            <span>ATH: <b>${escapeHtml(props.ath_score)}</b> &bull; ${escapeHtml(props.distinct_days)}d &bull; ${nightPct}% night</span><br/>
+            <span>FRP: <b>${escapeHtml(props.mean_frp_mw)} MW</b> &bull; &sigma; ${escapeHtml(props.spatial_spread_m)}m</span>
           </div>`,
         )
         .addTo(map);
@@ -515,7 +574,6 @@ export function AuditMap({
       hoverPopup.remove();
     });
 
-    // Reference Climate TRACE facility hover tooltip
     map.on("mousemove", "reference-facilities-circle", (e) => {
       const clusterHits = map.queryRenderedFeatures(e.point, {
         layers: ["cluster-circles"],
@@ -530,9 +588,9 @@ export function AuditMap({
         .setLngLat(e.lngLat)
         .setHTML(
           `<div class="map-tooltip">
-            <strong style="color:#38bdf8">${props.source_name}</strong> (${props.iso3_country})<br/>
-            <span>${props.sector} / ${props.subsector}</span><br/>
-            <span>Annual CO2e: <b>${tonnes} t</b></span>
+            <strong style="color:#38bdf8">${escapeHtml(props.source_name)}</strong> (${escapeHtml(props.iso3_country)})<br/>
+            <span>${escapeHtml(props.sector)} / ${escapeHtml(props.subsector)}</span><br/>
+            <span>Annual CO2e: <b>${escapeHtml(tonnes)} t</b></span>
           </div>`,
         )
         .addTo(map);
@@ -542,7 +600,6 @@ export function AuditMap({
       hoverPopup.remove();
     });
 
-    // Reference GVP volcano hover tooltip
     map.on("mousemove", "reference-volcanoes-circle", (e) => {
       const clusterHits = map.queryRenderedFeatures(e.point, {
         layers: ["cluster-circles"],
@@ -556,8 +613,8 @@ export function AuditMap({
         .setLngLat(e.lngLat)
         .setHTML(
           `<div class="map-tooltip">
-            <strong style="color:#a78bfa">${props.volcano_name}</strong> (${props.country})<br/>
-            <span>GVP Holocene &bull; ${props.volcano_type}</span>
+            <strong style="color:#a78bfa">${escapeHtml(props.volcano_name)}</strong> (${escapeHtml(props.country)})<br/>
+            <span>GVP Holocene &bull; ${escapeHtml(props.volcano_type)}</span>
           </div>`,
         )
         .addTo(map);
@@ -583,7 +640,6 @@ export function AuditMap({
     };
   }, [installCustomLayers, onSelectCluster, onViewportChange]);
 
-  // Swap basemap style cleanly when theme mode changes
   useEffect(() => {
     const map = mapRef.current;
     if (!map || loadedStyleModeRef.current === resolvedMode) return;
@@ -591,7 +647,6 @@ export function AuditMap({
     map.setStyle(MAP_BASEMAPS[resolvedMode]);
   }, [resolvedMode]);
 
-  // Update visual encodings dynamically without reloading basemap
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -631,7 +686,6 @@ export function AuditMap({
     }
   }, [mapSizeBy, mapColorBy, showHeatmap, theme.background.canvas]);
 
-  // Push updated GeoJSON features to MapLibre sources
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -659,7 +713,6 @@ export function AuditMap({
     src?.setData(volcanoesCollection);
   }, [volcanoesCollection]);
 
-  // Fly to selected cluster and draw nearest-facility connector vector
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;

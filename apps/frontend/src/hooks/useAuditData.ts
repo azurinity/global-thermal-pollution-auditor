@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DEFAULT_FILTERS, INVESTIGATIVE_PRESETS } from "../config/audit";
 import {
   fetchAllVolcanoes,
@@ -55,7 +55,6 @@ export function useAuditData() {
   const [debouncedBounds, setDebouncedBounds] = useState<MapBoundsTuple | null>(
     null,
   );
-  const [mapZoom, setMapZoom] = useState<number>(1.8);
 
   const [queryState, setQueryState] = useState<ClusterQueryState>({
     filterKey: "",
@@ -71,6 +70,7 @@ export function useAuditData() {
   const [activeCluster, setActiveCluster] = useState<ClusterDetail | null>(
     null,
   );
+  const detailAbortRef = useRef<AbortController | null>(null);
 
   // Debounce free-text search
   useEffect(() => {
@@ -150,7 +150,7 @@ export function useAuditData() {
     [activeQueryFilters, activeBbox],
   );
 
-  // Fetch server-filtered & sorted clusters across all 16,103 records
+  // Fetch server-filtered & sorted clusters
   useEffect(() => {
     const controller = new AbortController();
 
@@ -203,7 +203,7 @@ export function useAuditData() {
     filters.selectedCountries,
   ]);
 
-  // Fetch all 1,209 Smithsonian GVP Holocene volcanoes once when overlay is toggled ON
+  // Fetch Smithsonian GVP Holocene volcanoes once when overlay is toggled ON
   useEffect(() => {
     if (
       !filters.showVolcanoesLayer ||
@@ -224,13 +224,9 @@ export function useAuditData() {
     return () => controller.abort();
   }, [filters.showVolcanoesLayer, volcanoesCollection.features.length]);
 
-  const handleViewportChange = useCallback(
-    (bounds: MapBoundsTuple, zoom: number) => {
-      setLiveBounds(bounds);
-      setMapZoom(zoom);
-    },
-    [],
-  );
+  const handleViewportChange = useCallback((bounds: MapBoundsTuple) => {
+    setLiveBounds(bounds);
+  }, []);
 
   const updateFilter = useCallback(
     <K extends keyof AuditFilterState>(key: K, value: AuditFilterState[K]) => {
@@ -317,15 +313,25 @@ export function useAuditData() {
   }, []);
 
   const selectClusterById = useCallback(async (clusterId: string) => {
+    detailAbortRef.current?.abort();
+    const controller = new AbortController();
+    detailAbortRef.current = controller;
+
     try {
-      const detail = await fetchClusterDetail(clusterId);
-      setActiveCluster(detail);
+      const detail = await fetchClusterDetail(clusterId, controller.signal);
+      if (!controller.signal.aborted) {
+        setActiveCluster(detail);
+      }
     } catch (err) {
-      console.error(err);
+      if ((err as Error).name !== "AbortError") {
+        console.error(err);
+      }
     }
   }, []);
 
   const clearActiveCluster = useCallback(() => {
+    detailAbortRef.current?.abort();
+    detailAbortRef.current = null;
     setActiveCluster(null);
   }, []);
 
@@ -338,7 +344,6 @@ export function useAuditData() {
     filters,
     activePresetId,
     viewportBounds: activeBbox,
-    mapZoom,
     featureCollection: queryState.featureCollection,
     totalMatchedCount,
     facilitiesCollection: filters.showFacilitiesLayer
