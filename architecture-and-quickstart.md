@@ -51,7 +51,7 @@ cd global-thermal-pollution-auditor
 
 Open this [Google Drive folder](https://drive.google.com/drive/folders/1RDMRO0o60CTRqrQkDWeWtNjUxO6dlAB4?usp=sharing) and download `data.zip`.
 
-Extract the downloaded `data.zip` into the root of the cloned repository so `data/raw/` and `data/processed/` sit alongside `apps/`. *(Large raw CSV/Parquet archives are excluded from GitHub due to file size limits.)*
+Extract the downloaded `data.zip` into the root of the cloned repository so the folder structure matches what's shown in [SPEC.md](./SPEC.md). *(Large raw CSV/Parquet archives are excluded from GitHub due to file size limits.)*
 
 ---
 
