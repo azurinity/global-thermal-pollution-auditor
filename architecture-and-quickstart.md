@@ -57,7 +57,7 @@ Extract the downloaded `data.zip` into the root of the cloned repository so the 
 
 ### 2. Backend & Spatial Pipeline Setup
 
-**Note:** You may need to install Python 3.11+ before doing the rest of the steps. (recommended)
+**Note:** You may need to install Python 3.11+ before doing the rest of the steps.
 ```powershell
 cd apps/backend
 python -m venv .venv      # or, use "py" instead of "python" if you use the "py" prefix. And apply that for the rest of the commands.
@@ -74,7 +74,7 @@ Keep this terminal running (API listens on `http://127.0.0.1:8000`).
 
 ### 3. Frontend Explorer Setup
 
-**Note:** You may need to install Node.js 24+ and pnpm v12+ before doing the rest of the steps. (recommended)
+**Note:** You may need to install Node.js 22+ and pnpm v11+ before doing the rest of the steps.
 
 Open a second terminal at the repository root:
 
