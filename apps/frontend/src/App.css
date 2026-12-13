@@ -101,6 +101,14 @@
   gap: 8px;
 }
 
+.sidebar__brand-icon {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  flex-shrink: 0;
+  display: block;
+}
+
 .sidebar__title {
   margin: 0;
   font-size: 15px;

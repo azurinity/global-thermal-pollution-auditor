@@ -37,6 +37,8 @@ In accordance with hackathon transparency guidelines, the AI-assisted engineerin
 * [7th conversation](https://share.gemini.google/Us2h4oCsGlfo)
 * [8th conversation](https://share.gemini.google/ds3zLlC7BX5Q)
 * [9th conversation](https://share.gemini.google/4pFUo1i1o8Yo)
+* [10th conversation](https://share.gemini.google/IaBoFm2feAPh)
+* [11th conversation](https://share.gemini.google/G1QiVj67mlgI)
 
 ---
 

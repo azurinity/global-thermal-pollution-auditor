@@ -3,7 +3,6 @@ import {
   Compass,
   Download,
   Eye,
-  Flame,
   Gauge,
   Layers,
   MapPin,
@@ -263,7 +262,12 @@ export function FilterSidebar({
       <header className="sidebar__header">
         <div className="sidebar__top-row">
           <div className="sidebar__brand">
-            <Flame size={20} color="#ef4444" />
+            <img
+              src="/favicon.png"
+              alt=""
+              aria-hidden="true"
+              className="sidebar__brand-icon"
+            />
             <div>
               <h1 className="sidebar__title">Thermal Pollution Auditor</h1>
               {summary ? (
