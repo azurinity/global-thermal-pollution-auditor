@@ -1,7 +1,14 @@
 import type { Theme } from "./types";
 
+const FONT_SANS_STACK =
+  '"Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+
 export const lightTheme: Theme = {
   mode: "light",
+
+  typography: {
+    fontSans: FONT_SANS_STACK,
+  },
 
   brand: {
     primary: "#2563EB",
@@ -89,6 +96,10 @@ export const lightTheme: Theme = {
 
 export const darkTheme: Theme = {
   mode: "dark",
+
+  typography: {
+    fontSans: FONT_SANS_STACK,
+  },
 
   brand: {
     primary: "#3B82F6",

@@ -27,6 +27,7 @@ interface AuditMapProps {
   mapSizeBy: MapSizeMetric;
   mapColorBy: MapColorMetric;
   showHeatmap: boolean;
+  sidebarCollapsed?: boolean;
   onSelectCluster: (clusterId: string) => void;
   onViewportChange: (bounds: MapBoundsTuple, zoom: number) => void;
 }
@@ -35,6 +36,39 @@ const EMPTY_FC = {
   type: "FeatureCollection" as const,
   features: [],
 };
+
+class ResetGlobalViewControl implements maplibregl.IControl {
+  private container: HTMLDivElement | null = null;
+
+  onAdd(map: maplibregl.Map): HTMLElement {
+    const wrap = document.createElement("div");
+    wrap.className = "maplibregl-ctrl maplibregl-ctrl-group";
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "map-reset-view-btn";
+    btn.title = "Reset to global view";
+    btn.setAttribute("aria-label", "Reset to global view");
+    btn.innerHTML =
+      '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>';
+
+    btn.addEventListener("click", () => {
+      map.flyTo({
+        center: INITIAL_MAP_VIEW.center,
+        zoom: INITIAL_MAP_VIEW.zoom,
+      });
+    });
+
+    wrap.appendChild(btn);
+    this.container = wrap;
+    return wrap;
+  }
+
+  onRemove(): void {
+    this.container?.remove();
+    this.container = null;
+  }
+}
 
 function escapeHtml(value: unknown): string {
   return String(value ?? "")
@@ -182,6 +216,7 @@ export function AuditMap({
   mapSizeBy,
   mapColorBy,
   showHeatmap,
+  sidebarCollapsed = false,
   onSelectCluster,
   onViewportChange,
 }: AuditMapProps) {
@@ -530,6 +565,11 @@ export function AuditMap({
     popupRef.current = hoverPopup;
 
     map.addControl(new maplibregl.NavigationControl(), "bottom-right");
+    map.addControl(new ResetGlobalViewControl(), "bottom-right");
+    map.addControl(
+      new maplibregl.ScaleControl({ maxWidth: 110, unit: "metric" }),
+      "bottom-left",
+    );
 
     const reportBounds = () => {
       const b = map.getBounds();
@@ -639,6 +679,15 @@ export function AuditMap({
       mapRef.current = null;
     };
   }, [installCustomLayers, onSelectCluster, onViewportChange]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const frame = window.requestAnimationFrame(() => {
+      map.resize();
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [sidebarCollapsed]);
 
   useEffect(() => {
     const map = mapRef.current;

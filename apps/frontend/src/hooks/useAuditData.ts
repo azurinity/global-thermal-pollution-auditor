@@ -45,9 +45,17 @@ interface ClusterQueryState {
   error: string | null;
 }
 
+interface DetailQueryState {
+  requestedId: string | null;
+  cluster: ClusterDetail | null;
+  error: string | null;
+}
+
 export function useAuditData() {
   const [summary, setSummary] = useState<AuditSummary | null>(null);
   const [summaryError, setSummaryError] = useState<string | null>(null);
+  const [retryToken, setRetryToken] = useState(0);
+
   const [filters, setFilters] = useState<AuditFilterState>(DEFAULT_FILTERS);
   const [activePresetId, setActivePresetId] = useState<string | null>(null);
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -67,9 +75,11 @@ export function useAuditData() {
   const [volcanoesCollection, setVolcanoesCollection] =
     useState<ReferenceVolcanoCollection>(EMPTY_VOLCANO_COLLECTION);
 
-  const [activeCluster, setActiveCluster] = useState<ClusterDetail | null>(
-    null,
-  );
+  const [detailState, setDetailState] = useState<DetailQueryState>({
+    requestedId: null,
+    cluster: null,
+    error: null,
+  });
   const detailAbortRef = useRef<AbortController | null>(null);
 
   // Debounce free-text search
@@ -89,7 +99,7 @@ export function useAuditData() {
     return () => window.clearTimeout(timer);
   }, [liveBounds]);
 
-  // Fetch global summary once on mount
+  // Fetch global summary once on mount (or manual retry)
   useEffect(() => {
     const controller = new AbortController();
     fetchAuditSummary(controller.signal)
@@ -105,7 +115,7 @@ export function useAuditData() {
         }
       });
     return () => controller.abort();
-  }, []);
+  }, [retryToken]);
 
   const activeQueryFilters = useMemo<AuditFilterState>(
     () => ({
@@ -120,6 +130,7 @@ export function useAuditData() {
   const queryKey = useMemo(
     () =>
       JSON.stringify({
+        retryToken,
         selectedClasses: activeQueryFilters.selectedClasses,
         afterHeadlinesOnly: activeQueryFilters.afterHeadlinesOnly,
         searchQuery: activeQueryFilters.searchQuery,
@@ -147,7 +158,7 @@ export function useAuditData() {
         sortBy: activeQueryFilters.sortBy,
         displayLimit: activeQueryFilters.displayLimit,
       }),
-    [activeQueryFilters, activeBbox],
+    [activeQueryFilters, activeBbox, retryToken],
   );
 
   // Fetch server-filtered & sorted clusters
@@ -167,7 +178,7 @@ export function useAuditData() {
           setQueryState((prev) => ({
             ...prev,
             filterKey: queryKey,
-            error: "Unable to load thermal clusters.",
+            error: "Unable to load thermal clusters from backend API.",
           }));
         }
       });
@@ -312,32 +323,68 @@ export function useAuditData() {
     setFilters(DEFAULT_FILTERS);
   }, []);
 
+  const retryAuditData = useCallback(() => {
+    setSummaryError(null);
+    setRetryToken((prev) => prev + 1);
+  }, []);
+
   const selectClusterById = useCallback(async (clusterId: string) => {
     detailAbortRef.current?.abort();
     const controller = new AbortController();
     detailAbortRef.current = controller;
 
+    setDetailState((prev) => ({
+      requestedId: clusterId,
+      cluster: prev.cluster?.cluster_id === clusterId ? prev.cluster : null,
+      error: null,
+    }));
+
     try {
       const detail = await fetchClusterDetail(clusterId, controller.signal);
       if (!controller.signal.aborted) {
-        setActiveCluster(detail);
+        setDetailState({
+          requestedId: clusterId,
+          cluster: detail,
+          error: null,
+        });
       }
     } catch (err) {
       if ((err as Error).name !== "AbortError") {
-        console.error(err);
+        setDetailState({
+          requestedId: clusterId,
+          cluster: null,
+          error: `Unable to load inspection telemetry for ${clusterId}.`,
+        });
       }
     }
   }, []);
 
+  const retryClusterDetail = useCallback(() => {
+    if (detailState.requestedId) {
+      void selectClusterById(detailState.requestedId);
+    }
+  }, [detailState.requestedId, selectClusterById]);
+
   const clearActiveCluster = useCallback(() => {
     detailAbortRef.current?.abort();
     detailAbortRef.current = null;
-    setActiveCluster(null);
+    setDetailState({
+      requestedId: null,
+      cluster: null,
+      error: null,
+    });
   }, []);
 
   const totalMatchedCount =
     queryState.featureCollection.total_matched ??
     queryState.featureCollection.features.length;
+
+  const isLoadingSummary = summary === null && summaryError === null;
+  const isLoadingClusters = queryState.filterKey !== queryKey;
+  const isLoadingDetail =
+    detailState.requestedId !== null &&
+    detailState.cluster?.cluster_id !== detailState.requestedId &&
+    detailState.error === null;
 
   return {
     summary,
@@ -352,8 +399,12 @@ export function useAuditData() {
     volcanoesCollection: filters.showVolcanoesLayer
       ? volcanoesCollection
       : EMPTY_VOLCANO_COLLECTION,
-    activeCluster,
-    isLoadingClusters: queryState.filterKey !== queryKey,
+    activeCluster: detailState.cluster,
+    selectedClusterId: detailState.requestedId,
+    detailError: detailState.error,
+    isLoadingSummary,
+    isLoadingClusters,
+    isLoadingDetail,
     error: queryState.error ?? summaryError,
     handleViewportChange,
     updateFilter,
@@ -364,7 +415,9 @@ export function useAuditData() {
     toggleSector,
     applyInvestigativePreset,
     resetFilters,
+    retryAuditData,
     selectClusterById,
+    retryClusterDetail,
     clearActiveCluster,
   };
 }

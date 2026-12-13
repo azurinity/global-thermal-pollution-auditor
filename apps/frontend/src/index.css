@@ -1,4 +1,17 @@
+@font-face {
+  font-family: "Inter";
+  src: url("/fonts/Inter-variable.ttf") format("truetype");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
+  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, sans-serif;
+  --ease-snappy: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+
   --bg-canvas: #050505;
   --bg-surface: #111827;
   --bg-surface-variant: #1a1d22;
@@ -14,10 +27,37 @@
   --brand-primary-muted: #3b82f64d;
   --brand-on-primary: #ffffff;
   --status-success: #4ade80;
+  --status-success-surface: #064e3b;
+  --status-success-border: #34d399;
+  --status-success-text: #4ade80;
   --status-error: #f87171;
+  --status-error-surface: #7f1d1d;
+  --status-error-border: #f87171;
+  --status-error-text: #fda4af;
+
+  --btn-primary-start: #3b82f6;
+  --btn-primary-end: #1d4ed8;
+  --btn-primary-text: #ffffff;
+  --btn-destructive-start: #dc2626;
+  --btn-destructive-end: #991b1b;
+  --btn-disabled-bg: #1e293b;
+  --btn-disabled-text: #475569;
+  --loader-active: #ffffff;
+  --loader-disabled: #475569;
+
+  --toast-success-bg: #064e3b;
+  --toast-success-border: #34d399;
+  --toast-error-bg: #450a0a;
+  --toast-error-border: #f87171;
+  --skeleton-base: #171e27;
+  --skeleton-shimmer: #374151;
+
+  --ripple-color: rgba(255, 255, 255, 0.3);
 }
 
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
@@ -29,8 +69,37 @@ body,
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: var(--bg-canvas, "#090d16");
-  color: var(--text-primary, "#f8fafc");
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    sans-serif;
+  background: var(--bg-canvas, #050505);
+  color: var(--text-primary, #f9fafb);
+  font-family: var(--font-sans);
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Ensure form controls and MapLibre overlays inherit Inter instead of UA defaults */
+button,
+input,
+select,
+textarea,
+.maplibregl-map,
+.maplibregl-popup-content,
+.maplibregl-ctrl {
+  font-family: inherit;
+}
+
+/* Prevent horizontal layout jitter on live telemetry, counters, and slider values */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

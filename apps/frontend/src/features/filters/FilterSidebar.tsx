@@ -1,7 +1,5 @@
 import { useState, type KeyboardEvent } from "react";
 import {
-  ChevronDown,
-  ChevronRight,
   Compass,
   Download,
   Eye,
@@ -10,14 +8,30 @@ import {
   Layers,
   MapPin,
   Mountain,
+  PanelLeftClose,
   RotateCcw,
   Satellite,
   ScanSearch,
   Search,
+  SearchX,
   Sparkles,
-  X,
 } from "lucide-react";
-import { ThemeToggle } from "../../components/ThemeToggle";
+import {
+  AccordionSection,
+  Button,
+  CheckboxRow,
+  ChipGroup,
+  DualRangeSlider,
+  EmptyState,
+  FilterChip,
+  RangeSlider,
+  SelectField,
+  Skeleton,
+  Spinner,
+  TextInput,
+  ThemeToggle,
+  ToggleCard,
+} from "../../components";
 import {
   ALL_CLASSIFICATIONS,
   ALL_SECTORS,
@@ -31,6 +45,7 @@ import {
   SECTOR_META,
   SORT_OPTIONS,
 } from "../../config/audit";
+import { useToast } from "../../context/toast";
 import { buildExportUrl } from "../../services/auditApi";
 import type {
   AuditFilterState,
@@ -62,7 +77,9 @@ interface FilterSidebarProps {
   facilitiesInViewCount: number;
   facilitiesTotalInView: number;
   volcanoesCount: number;
+  isLoadingSummary: boolean;
   isLoading: boolean;
+  onCollapseSidebar?: () => void;
   onUpdateFilter: <K extends keyof AuditFilterState>(
     key: K,
     value: AuditFilterState[K],
@@ -75,6 +92,11 @@ interface FilterSidebarProps {
   onApplyInvestigativePreset: (presetId: string) => void;
   onResetFilters: () => void;
 }
+
+const DISPLAY_LIMIT_SELECT_OPTIONS = DISPLAY_LIMIT_OPTIONS.map((cap) => ({
+  value: cap,
+  label: cap === 0 ? "All Matching" : `Top ${cap.toLocaleString()}`,
+}));
 
 function clampLatitude(val: number): number {
   return Math.max(-90, Math.min(90, val));
@@ -91,7 +113,9 @@ export function FilterSidebar({
   facilitiesInViewCount,
   facilitiesTotalInView,
   volcanoesCount,
+  isLoadingSummary,
   isLoading,
+  onCollapseSidebar,
   onUpdateFilter,
   onPatchFilters,
   onToggleClassification,
@@ -101,6 +125,7 @@ export function FilterSidebar({
   onApplyInvestigativePreset,
   onResetFilters,
 }: FilterSidebarProps) {
+  const toast = useToast();
   const [countryDraft, setCountryDraft] = useState("");
   const [minLatDraft, setMinLatDraft] = useState<string | null>(null);
   const [maxLatDraft, setMaxLatDraft] = useState<string | null>(null);
@@ -187,20 +212,67 @@ export function FilterSidebar({
     (p) => p.id === activePresetId,
   );
 
+  const geoActiveCount =
+    (filters.viewportOnly ? 1 : 0) +
+    (filters.selectedCountries.length > 0 ? 1 : 0) +
+    (filters.latitudeBand !== "all" ? 1 : 0) +
+    (filters.minFacilityKm > 0 || filters.maxFacilityKm < 250 ? 1 : 0) +
+    (filters.selectedSectors.length > 0 ? 1 : 0) +
+    (filters.minVolcanoKm > 0 ? 1 : 0);
+
+  const thermalActiveCount =
+    (filters.dualSatelliteOnly ? 1 : 0) +
+    (filters.minDays > 2 || filters.maxDays < 8 ? 1 : 0) +
+    (filters.maxSpreadM < 500 ? 1 : 0) +
+    (filters.minMeanFrp > 0 || filters.maxMeanFrp < 200 ? 1 : 0) +
+    (filters.minSteadiness > 0.1 ? 1 : 0) +
+    (filters.minDetections > 3 ? 1 : 0) +
+    (filters.minNightRatio > 0 || filters.maxNightRatio < 1 ? 1 : 0);
+
+  const visualsActiveCount =
+    (filters.showFacilitiesLayer ? 1 : 0) +
+    (filters.showVolcanoesLayer ? 1 : 0) +
+    (filters.recencyWindow !== "all" ? 1 : 0) +
+    (filters.showHeatmap ? 1 : 0);
+
+  const handleResetAll = () => {
+    setMinLatDraft(null);
+    setMaxLatDraft(null);
+    onResetFilters();
+    toast.info("All filters reset to defaults.");
+  };
+
   return (
-    <aside className="sidebar">
+    <aside className="sidebar" aria-label="Audit Filters Sidebar">
       <header className="sidebar__header">
-        <div className="sidebar__brand">
-          <Flame size={20} color="#ef4444" />
-          <div>
-            <h1 className="sidebar__title">Thermal Pollution Auditor</h1>
-            {summary && (
-              <span className="sidebar__subtitle">
-                VIIRS Window: {summary.date_range_utc.start} &rarr;{" "}
-                {summary.date_range_utc.end}
-              </span>
-            )}
+        <div className="sidebar__top-row">
+          <div className="sidebar__brand">
+            <Flame size={20} color="#ef4444" />
+            <div>
+              <h1 className="sidebar__title">Thermal Pollution Auditor</h1>
+              {summary ? (
+                <span className="sidebar__subtitle">
+                  VIIRS Window: {summary.date_range_utc.start} &rarr;{" "}
+                  {summary.date_range_utc.end}
+                </span>
+              ) : isLoadingSummary ? (
+                <Skeleton width={178} height={11} />
+              ) : null}
+            </div>
           </div>
+
+          {onCollapseSidebar && (
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
+              onClick={onCollapseSidebar}
+              title="Collapse sidebar for full-screen map"
+              aria-label="Collapse sidebar"
+            >
+              <PanelLeftClose size={15} />
+            </Button>
+          )}
         </div>
         <ThemeToggle />
       </header>
@@ -212,66 +284,51 @@ export function FilterSidebar({
             <Sparkles size={13} />
             <span>Investigative Presets</span>
           </span>
-          <button
-            type="button"
-            className="text-action-btn"
-            onClick={() => {
-              setMinLatDraft(null);
-              setMaxLatDraft(null);
-              onResetFilters();
-            }}
+          <Button
+            variant="ghost"
+            size="xs"
+            leftIcon={<RotateCcw size={11} />}
+            onClick={handleResetAll}
             title="Reset all filters & settings"
           >
-            <RotateCcw size={11} />
-            <span>Reset All</span>
-          </button>
+            Reset All
+          </Button>
         </div>
 
-        <div className="chip-grid">
+        <ChipGroup ariaLabel="Investigative presets">
           {INVESTIGATIVE_PRESETS.map((preset) => (
-            <button
+            <FilterChip
               key={preset.id}
-              type="button"
+              label={preset.label}
+              active={activePresetId === preset.id}
+              title={preset.description}
               onClick={() => {
                 setMinLatDraft(null);
                 setMaxLatDraft(null);
                 onApplyInvestigativePreset(preset.id);
+                toast.info(`Preset active: ${preset.label}`);
               }}
-              title={preset.description}
-              className={`hotspot-chip ${
-                activePresetId === preset.id ? "is-active" : ""
-              }`}
-            >
-              {preset.label}
-            </button>
+            />
           ))}
-        </div>
+        </ChipGroup>
         {activePresetMeta && (
           <p className="preset-hint">{activePresetMeta.description}</p>
         )}
       </section>
 
       {/* Kickoff Phrase Analytical Lens */}
-      <label
-        className={`lens-card ${filters.afterHeadlinesOnly ? "is-active" : ""}`}
-      >
-        <input
-          type="checkbox"
-          checked={filters.afterHeadlinesOnly}
-          onChange={(e) =>
-            onUpdateFilter("afterHeadlinesOnly", e.target.checked)
-          }
-        />
-        <div>
-          <div className="lens-card__title">
-            &ldquo;After the Headlines&rdquo; Lens
-          </div>
-          <div className="lens-card__desc">
+      <ToggleCard
+        variant="lens"
+        checked={filters.afterHeadlinesOnly}
+        onChange={(checked) => onUpdateFilter("afterHeadlinesOnly", checked)}
+        title={<>&ldquo;After the Headlines&rdquo; Lens</>}
+        description={
+          <>
             Isolate chronic nocturnal emitters (&ge;3d, &ge;35% night, &sigma;
             &le;250m)
-          </div>
-        </div>
-      </label>
+          </>
+        }
+      />
 
       {/* Classification Toggles */}
       <section className="filter-group">
@@ -280,13 +337,15 @@ export function FilterSidebar({
             <Layers size={14} />
             <span>
               Classifications (
-              {isLoading
-                ? "..."
-                : `${shownCount.toLocaleString()}${
-                    matchedCount > shownCount
-                      ? ` / ${matchedCount.toLocaleString()} matched`
-                      : " shown"
-                  }`}
+              {isLoading ? (
+                <Spinner size="xs" tone="brand" label="Syncing..." />
+              ) : (
+                `${shownCount.toLocaleString()}${
+                  matchedCount > shownCount
+                    ? ` / ${matchedCount.toLocaleString()} matched`
+                    : " shown"
+                }`
+              )}
               )
             </span>
           </span>
@@ -297,817 +356,576 @@ export function FilterSidebar({
             const meta = CLASSIFICATION_META[cls];
             const totalForClass = summary?.classification_counts?.[cls];
             return (
-              <label key={cls} className="classification-item">
-                <span className="classification-item__left">
-                  <input
-                    type="checkbox"
-                    checked={filters.selectedClasses.includes(cls)}
-                    onChange={() => onToggleClassification(cls)}
-                  />
-                  <span
-                    className="classification-item__dot"
-                    style={{ background: meta.color }}
-                  />
-                  <span>{meta.label}</span>
-                </span>
-                {totalForClass !== undefined && (
-                  <span className="classification-item__count">
-                    {totalForClass.toLocaleString()}
-                  </span>
+              <div key={cls} className="classification-row-wrap">
+                <CheckboxRow
+                  checked={filters.selectedClasses.includes(cls)}
+                  onChange={() => onToggleClassification(cls)}
+                  dotColor={meta.color}
+                  label={meta.label}
+                  count={totalForClass}
+                />
+                {totalForClass === undefined && isLoadingSummary && (
+                  <Skeleton width={40} height={11} />
                 )}
-              </label>
+              </div>
             );
           })}
         </div>
+
+        {!isLoading && matchedCount === 0 && (
+          <EmptyState
+            compact
+            icon={<SearchX size={16} />}
+            title="No matching clusters"
+            description="Widen your thermal, geographic, or classification filters to view candidates."
+            action={
+              <Button
+                variant="secondary"
+                size="xs"
+                leftIcon={<RotateCcw size={11} />}
+                onClick={handleResetAll}
+              >
+                Reset Filters
+              </Button>
+            }
+          />
+        )}
       </section>
 
       {/* Keyword Search */}
-      <section className="filter-group">
-        <label htmlFor="search-input" className="filter-group__label">
-          <Search size={12} />
-          <span>Search Cluster / Facility / Volcano</span>
-        </label>
-        <input
-          id="search-input"
-          className="text-input"
-          value={filters.searchQuery}
-          onChange={(e) => onUpdateFilter("searchQuery", e.target.value)}
-          placeholder="e.g. CLU-000123, cement, refinery"
-        />
-      </section>
+      <TextInput
+        id="search-input"
+        label={
+          <>
+            <Search size={12} />
+            <span>Search Cluster / Facility / Volcano</span>
+            <kbd className="kbd-hint" title="Press / or Ctrl+K to focus">
+              /
+            </kbd>
+          </>
+        }
+        leadingIcon={<Search size={12} />}
+        value={filters.searchQuery}
+        onChange={(e) => onUpdateFilter("searchQuery", e.target.value)}
+        clearable
+        onClear={() => onUpdateFilter("searchQuery", "")}
+        placeholder="e.g. CLU-000123, cement, refinery"
+      />
 
       {/* Geography, Viewport & Inventory Clearance */}
-      <section className="accordion-section">
-        <button
-          type="button"
-          className="accordion-trigger"
-          onClick={() => toggleSection("geo")}
-        >
-          <span className="accordion-trigger__title">
-            <Compass size={13} />
-            <span>Geography, Viewport &amp; Clearance</span>
-          </span>
-          {openSections.geo ? (
-            <ChevronDown size={14} />
-          ) : (
-            <ChevronRight size={14} />
+      <AccordionSection
+        title="Geography, Viewport & Clearance"
+        icon={<Compass size={13} />}
+        open={openSections.geo}
+        onToggle={() => toggleSection("geo")}
+        badge={geoActiveCount > 0 ? geoActiveCount : undefined}
+      >
+        <ToggleCard
+          checked={filters.viewportOnly}
+          onChange={(checked) => onUpdateFilter("viewportOnly", checked)}
+          icon={<ScanSearch size={14} />}
+          title="Load Clusters in Current Viewport (bbox)"
+          description={
+            <>
+              Query all{" "}
+              {summary
+                ? summary.total_persistent_clusters.toLocaleString()
+                : "persistent"}{" "}
+              clusters inside active map bounds on pan/zoom
+            </>
+          }
+        />
+
+        <div className="filter-group">
+          <TextInput
+            id="iso3-input"
+            label="Countries (ISO3 — press Enter to add)"
+            value={countryDraft}
+            onChange={(e) => setCountryDraft(e.target.value)}
+            onKeyDown={handleCountryKeyDown}
+            placeholder="Add ISO3 code (e.g. IND, IDN, IRQ)"
+          />
+
+          {filters.selectedCountries.length > 0 && (
+            <ChipGroup ariaLabel="Selected countries">
+              {filters.selectedCountries.map((code) => (
+                <FilterChip
+                  key={code}
+                  label={code}
+                  active
+                  removable
+                  title="Remove country"
+                  onClick={() => onToggleCountry(code)}
+                />
+              ))}
+            </ChipGroup>
           )}
-        </button>
 
-        {openSections.geo && (
-          <div className="accordion-body">
-            {/* Viewport bbox loading mode */}
-            <label
-              className={`toggle-banner ${filters.viewportOnly ? "is-active" : ""}`}
-            >
-              <input
-                type="checkbox"
-                checked={filters.viewportOnly}
-                onChange={(e) =>
-                  onUpdateFilter("viewportOnly", e.target.checked)
-                }
-              />
-              <ScanSearch size={14} />
-              <div className="toggle-banner__text">
-                <strong>Load Clusters in Current Viewport (bbox)</strong>
-                <span>
-                  Query all{" "}
-                  {summary
-                    ? summary.total_persistent_clusters.toLocaleString()
-                    : "persistent"}{" "}
-                  clusters inside active map bounds on pan/zoom
-                </span>
-              </div>
-            </label>
+          <ChipGroup ariaLabel="Regional presets">
+            {REGION_PRESETS.map((reg) => {
+              const isActive =
+                reg.countries.length > 0 &&
+                reg.countries.length === filters.selectedCountries.length &&
+                reg.countries.every((c) =>
+                  filters.selectedCountries.includes(c),
+                );
+              return (
+                <FilterChip
+                  key={reg.id}
+                  label={reg.label}
+                  active={isActive}
+                  onClick={() => {
+                    setMinLatDraft(null);
+                    setMaxLatDraft(null);
+                    onApplyRegionPreset(reg);
+                  }}
+                />
+              );
+            })}
+          </ChipGroup>
 
-            {/* Multi-Country ISO3 Tag Input */}
-            <div className="filter-group">
-              <label htmlFor="iso3-input" className="filter-group__label">
-                Countries (ISO3 — press Enter to add)
-              </label>
-              <input
-                id="iso3-input"
-                className="text-input"
-                value={countryDraft}
-                onChange={(e) => setCountryDraft(e.target.value)}
-                onKeyDown={handleCountryKeyDown}
-                placeholder="Add ISO3 code (e.g. IND, IDN, IRQ)"
-              />
-
-              {filters.selectedCountries.length > 0 && (
-                <div className="chip-grid">
-                  {filters.selectedCountries.map((code) => (
-                    <button
-                      key={code}
-                      type="button"
-                      onClick={() => onToggleCountry(code)}
-                      className="hotspot-chip is-active"
-                      title="Remove country"
-                    >
-                      {code} <X size={10} style={{ verticalAlign: "middle" }} />
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              {/* Regional Presets */}
-              <div className="chip-grid">
-                {REGION_PRESETS.map((reg) => {
-                  const isActive =
-                    reg.countries.length > 0 &&
-                    reg.countries.length === filters.selectedCountries.length &&
-                    reg.countries.every((c) =>
-                      filters.selectedCountries.includes(c),
-                    );
-                  return (
-                    <button
-                      key={reg.id}
-                      type="button"
-                      onClick={() => {
-                        setMinLatDraft(null);
-                        setMaxLatDraft(null);
-                        onApplyRegionPreset(reg);
-                      }}
-                      className={`hotspot-chip ${isActive ? "is-active" : ""}`}
-                    >
-                      {reg.label}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Top Uninventoried Countries */}
-              {topCountries.length > 0 && (
-                <div className="chip-grid">
-                  {topCountries.map(([code, count]) => {
-                    const active = filters.selectedCountries.includes(code);
-                    return (
-                      <button
-                        key={code}
-                        type="button"
-                        onClick={() => onToggleCountry(code)}
-                        className={`hotspot-chip ${active ? "is-active" : ""}`}
-                      >
-                        {code} ({count})
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-
-            {/* Latitude Band / Polar Zenith Filter */}
-            <div className="filter-group">
-              <span className="filter-group__label">
-                Latitude Band (Solar Zenith Control)
-              </span>
-              <div className="chip-grid">
-                {(
-                  [
-                    ["all", "All Latitudes"],
-                    ["non_polar", "|lat| < 55°"],
-                    ["exclude_arctic", "No Arctic >60°N"],
-                    ["custom", "Custom"],
-                  ] as const
-                ).map(([mode, label]) => (
-                  <button
-                    key={mode}
-                    type="button"
-                    onClick={() => handleLatitudeBandChange(mode)}
-                    className={`hotspot-chip ${
-                      filters.latitudeBand === mode ? "is-active" : ""
-                    }`}
-                  >
-                    {label}
-                  </button>
+          {isLoadingSummary ? (
+            <ChipGroup ariaLabel="Loading top uninventoried countries">
+              {Array.from({ length: 5 }, (_, idx) => (
+                <Skeleton key={idx} variant="pill" width={58} height={20} />
+              ))}
+            </ChipGroup>
+          ) : (
+            topCountries.length > 0 && (
+              <ChipGroup ariaLabel="Top uninventoried countries">
+                {topCountries.map(([code, count]) => (
+                  <FilterChip
+                    key={code}
+                    label={`${code} (${count})`}
+                    active={filters.selectedCountries.includes(code)}
+                    onClick={() => onToggleCountry(code)}
+                  />
                 ))}
-              </div>
-              {filters.latitudeBand === "custom" && (
-                <div className="dual-input-row">
-                  <label className="compact-field">
-                    <span>Min Lat</span>
-                    <input
-                      type="number"
-                      className="text-input"
-                      min={-90}
-                      max={90}
-                      value={minLatDraft ?? String(filters.minLat)}
-                      onChange={(e) =>
-                        handleCustomLatChange("minLat", e.target.value)
-                      }
-                      onBlur={() => setMinLatDraft(null)}
-                    />
-                  </label>
-                  <label className="compact-field">
-                    <span>Max Lat</span>
-                    <input
-                      type="number"
-                      className="text-input"
-                      min={-90}
-                      max={90}
-                      value={maxLatDraft ?? String(filters.maxLat)}
-                      onChange={(e) =>
-                        handleCustomLatChange("maxLat", e.target.value)
-                      }
-                      onBlur={() => setMaxLatDraft(null)}
-                    />
-                  </label>
-                </div>
-              )}
-            </div>
+              </ChipGroup>
+            )
+          )}
+        </div>
 
-            {/* Nearest Cataloged Facility Distance */}
-            <div className="filter-group">
-              <span className="filter-group__label">
-                Facility Distance:{" "}
-                <strong>
-                  {filters.minFacilityKm} km &ndash;{" "}
-                  {filters.maxFacilityKm >= 250
-                    ? "250+ km"
-                    : `${filters.maxFacilityKm} km`}
-                </strong>
-              </span>
-              <div className="dual-input-row">
-                <input
-                  type="range"
-                  className="range-input"
-                  aria-label="Minimum facility distance km"
-                  min={0}
-                  max={50}
-                  step={0.5}
-                  value={filters.minFacilityKm}
-                  onChange={(e) => {
-                    const next = Number(e.target.value);
-                    onPatchFilters({
-                      minFacilityKm: next,
-                      maxFacilityKm: Math.max(next, filters.maxFacilityKm),
-                    });
-                  }}
-                />
-                <input
-                  type="range"
-                  className="range-input"
-                  aria-label="Maximum facility distance km"
-                  min={5}
-                  max={250}
-                  step={5}
-                  value={filters.maxFacilityKm}
-                  onChange={(e) => {
-                    const next = Number(e.target.value);
-                    onPatchFilters({
-                      maxFacilityKm: next,
-                      minFacilityKm: Math.min(next, filters.minFacilityKm),
-                    });
-                  }}
-                />
-              </div>
-            </div>
+        <div className="filter-group">
+          <span className="filter-group__label">
+            Latitude Band (Solar Zenith Control)
+          </span>
+          <ChipGroup ariaLabel="Latitude band">
+            {(
+              [
+                ["all", "All Latitudes"],
+                ["non_polar", "|lat| < 55°"],
+                ["exclude_arctic", "No Arctic >60°N"],
+                ["custom", "Custom"],
+              ] as const
+            ).map(([mode, label]) => (
+              <FilterChip
+                key={mode}
+                label={label}
+                active={filters.latitudeBand === mode}
+                onClick={() => handleLatitudeBandChange(mode)}
+              />
+            ))}
+          </ChipGroup>
 
-            {/* Nearest Facility Sector Multi-Select */}
-            <div className="filter-group">
-              <span className="filter-group__label">
-                Nearest Facility Sector{" "}
-                {filters.selectedSectors.length === 0
-                  ? "(All)"
-                  : `(${filters.selectedSectors.length})`}
-              </span>
-              <div className="chip-grid">
-                {ALL_SECTORS.map((sec) => {
-                  const active = filters.selectedSectors.includes(sec);
-                  return (
-                    <button
-                      key={sec}
-                      type="button"
-                      onClick={() => onToggleSector(sec)}
-                      className={`hotspot-chip ${active ? "is-active" : ""}`}
-                    >
-                      {SECTOR_META[sec].label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Volcano Clearance */}
-            <div className="filter-group">
-              <label htmlFor="volcano-slider" className="filter-group__label">
-                Min Volcano Clearance:{" "}
-                <strong>
-                  {filters.minVolcanoKm === 0
-                    ? "Pipeline Default (5 km)"
-                    : `${filters.minVolcanoKm} km`}
-                </strong>
-              </label>
-              <input
-                id="volcano-slider"
-                type="range"
-                className="range-input"
-                min={0}
-                max={25}
-                step={0.5}
-                value={filters.minVolcanoKm}
+          {filters.latitudeBand === "custom" && (
+            <div className="dual-input-row">
+              <TextInput
+                type="number"
+                compactLabel="Min Lat"
+                min={-90}
+                max={90}
+                value={minLatDraft ?? String(filters.minLat)}
                 onChange={(e) =>
-                  onUpdateFilter("minVolcanoKm", Number(e.target.value))
+                  handleCustomLatChange("minLat", e.target.value)
                 }
+                onBlur={() => setMinLatDraft(null)}
+              />
+              <TextInput
+                type="number"
+                compactLabel="Max Lat"
+                min={-90}
+                max={90}
+                value={maxLatDraft ?? String(filters.maxLat)}
+                onChange={(e) =>
+                  handleCustomLatChange("maxLat", e.target.value)
+                }
+                onBlur={() => setMaxLatDraft(null)}
               />
             </div>
-          </div>
-        )}
-      </section>
+          )}
+        </div>
+
+        <DualRangeSlider
+          label="Facility Distance:"
+          valueText={
+            <>
+              {filters.minFacilityKm} km &ndash;{" "}
+              {filters.maxFacilityKm >= 250
+                ? "250+ km"
+                : `${filters.maxFacilityKm} km`}
+            </>
+          }
+          minValue={filters.minFacilityKm}
+          maxValue={filters.maxFacilityKm}
+          lowerMin={0}
+          lowerMax={50}
+          lowerStep={0.5}
+          upperMin={5}
+          upperMax={250}
+          upperStep={5}
+          lowerAriaLabel="Minimum facility distance km"
+          upperAriaLabel="Maximum facility distance km"
+          onChange={(minFacilityKm, maxFacilityKm) =>
+            onPatchFilters({ minFacilityKm, maxFacilityKm })
+          }
+        />
+
+        <div className="filter-group">
+          <span className="filter-group__label">
+            Nearest Facility Sector{" "}
+            {filters.selectedSectors.length === 0
+              ? "(All)"
+              : `(${filters.selectedSectors.length})`}
+          </span>
+          <ChipGroup ariaLabel="Facility sectors">
+            {ALL_SECTORS.map((sec) => (
+              <FilterChip
+                key={sec}
+                label={SECTOR_META[sec].label}
+                active={filters.selectedSectors.includes(sec)}
+                onClick={() => onToggleSector(sec)}
+              />
+            ))}
+          </ChipGroup>
+        </div>
+
+        <RangeSlider
+          id="volcano-slider"
+          label="Min Volcano Clearance:"
+          valueText={
+            filters.minVolcanoKm === 0
+              ? "Pipeline Default (5 km)"
+              : `${filters.minVolcanoKm} km`
+          }
+          min={0}
+          max={25}
+          step={0.5}
+          value={filters.minVolcanoKm}
+          onChange={(val) => onUpdateFilter("minVolcanoKm", val)}
+        />
+      </AccordionSection>
 
       {/* Thermal, Persistence & Satellite Provenance Controls */}
-      <section className="accordion-section">
-        <button
-          type="button"
-          className="accordion-trigger"
-          onClick={() => toggleSection("thermal")}
-        >
-          <span className="accordion-trigger__title">
-            <Gauge size={13} />
-            <span>Thermal &amp; Satellite Signatures</span>
-          </span>
-          {openSections.thermal ? (
-            <ChevronDown size={14} />
-          ) : (
-            <ChevronRight size={14} />
-          )}
-        </button>
+      <AccordionSection
+        title="Thermal & Satellite Signatures"
+        icon={<Gauge size={13} />}
+        open={openSections.thermal}
+        onToggle={() => toggleSection("thermal")}
+        badge={thermalActiveCount > 0 ? thermalActiveCount : undefined}
+      >
+        <ToggleCard
+          checked={filters.dualSatelliteOnly}
+          onChange={(checked) => onUpdateFilter("dualSatelliteOnly", checked)}
+          icon={<Satellite size={14} />}
+          title={
+            <>
+              Dual-Satellite Confirmed (N20 + N21)
+              {summary?.dual_satellite_confirmed_count !== undefined
+                ? ` (${summary.dual_satellite_confirmed_count.toLocaleString()})`
+                : ""}
+            </>
+          }
+          description="Observed independently by both NOAA-20 & NOAA-21"
+        />
 
-        {openSections.thermal && (
-          <div className="accordion-body">
-            {/* Dual-Satellite Confirmation */}
-            <label
-              className={`toggle-banner ${filters.dualSatelliteOnly ? "is-active" : ""}`}
-            >
-              <input
-                type="checkbox"
-                checked={filters.dualSatelliteOnly}
-                onChange={(e) =>
-                  onUpdateFilter("dualSatelliteOnly", e.target.checked)
-                }
+        <DualRangeSlider
+          label="Active Days Range:"
+          valueText={
+            <>
+              {filters.minDays}d &ndash;{" "}
+              {filters.maxDays >= 8 ? "8d+" : `${filters.maxDays}d`}
+            </>
+          }
+          minValue={filters.minDays}
+          maxValue={filters.maxDays}
+          lowerMin={2}
+          lowerMax={8}
+          upperMin={2}
+          upperMax={8}
+          lowerAriaLabel="Minimum active days"
+          upperAriaLabel="Maximum active days"
+          onChange={(minDays, maxDays) => onPatchFilters({ minDays, maxDays })}
+        />
+
+        <RangeSlider
+          id="spread-slider"
+          label={<>Max Spatial Spread (&sigma;):</>}
+          valueText={
+            filters.maxSpreadM >= 500
+              ? "Any (<= 500 m)"
+              : `<= ${filters.maxSpreadM} m`
+          }
+          min={25}
+          max={500}
+          step={25}
+          value={filters.maxSpreadM}
+          onChange={(val) => onUpdateFilter("maxSpreadM", val)}
+        />
+
+        <DualRangeSlider
+          label="Mean FRP:"
+          valueText={
+            <>
+              {filters.minMeanFrp} MW &ndash;{" "}
+              {filters.maxMeanFrp >= 200
+                ? "200+ MW"
+                : `${filters.maxMeanFrp} MW`}
+            </>
+          }
+          minValue={filters.minMeanFrp}
+          maxValue={filters.maxMeanFrp}
+          lowerMin={0}
+          lowerMax={50}
+          lowerStep={0.5}
+          upperMin={5}
+          upperMax={200}
+          upperStep={5}
+          lowerAriaLabel="Minimum mean FRP MW"
+          upperAriaLabel="Maximum mean FRP MW"
+          onChange={(minMeanFrp, maxMeanFrp) =>
+            onPatchFilters({ minMeanFrp, maxMeanFrp })
+          }
+        />
+
+        <RangeSlider
+          id="steadiness-slider"
+          label="Min Thermal Steadiness (Mean/Max FRP):"
+          valueText={
+            filters.minSteadiness <= 0.1
+              ? "Any"
+              : `${Math.round(filters.minSteadiness * 100)}%`
+          }
+          min={0.1}
+          max={1}
+          step={0.05}
+          value={filters.minSteadiness}
+          onChange={(val) => onUpdateFilter("minSteadiness", val)}
+        />
+
+        <RangeSlider
+          id="detections-slider"
+          label="Min Overpass Detections:"
+          valueText={
+            filters.minDetections <= 3
+              ? "3+ hits"
+              : `${filters.minDetections}+ hits`
+          }
+          min={3}
+          max={50}
+          step={1}
+          value={filters.minDetections}
+          onChange={(val) => onUpdateFilter("minDetections", val)}
+        />
+
+        <div className="filter-group">
+          <ChipGroup ariaLabel="Diurnal burn profile">
+            {(
+              [
+                ["all", "All"],
+                ["continuous_24_7", "24/7 (35–85%)"],
+                ["nocturnal", "Night (>85%)"],
+                ["daytime", "Day (<15%)"],
+              ] as const
+            ).map(([id, label]) => (
+              <FilterChip
+                key={id}
+                label={label}
+                active={activeDiurnal === id}
+                onClick={() => handleDiurnalSelect(id)}
               />
-              <Satellite size={14} />
-              <div className="toggle-banner__text">
-                <strong>
-                  Dual-Satellite Confirmed (N20 + N21)
-                  {summary?.dual_satellite_confirmed_count !== undefined
-                    ? ` (${summary.dual_satellite_confirmed_count.toLocaleString()})`
-                    : ""}
-                </strong>
-                <span>
-                  Observed independently by both NOAA-20 &amp; NOAA-21
-                </span>
-              </div>
-            </label>
+            ))}
+          </ChipGroup>
 
-            {/* Active Days Dual-Range */}
-            <div className="filter-group">
-              <span className="filter-group__label">
-                Active Days Range:{" "}
-                <strong>
-                  {filters.minDays}d &ndash;{" "}
-                  {filters.maxDays >= 8 ? "8d+" : `${filters.maxDays}d`}
-                </strong>
-              </span>
-              <div className="dual-input-row">
-                <input
-                  type="range"
-                  className="range-input"
-                  aria-label="Minimum active days"
-                  min={2}
-                  max={8}
-                  value={filters.minDays}
-                  onChange={(e) => {
-                    const next = Number(e.target.value);
-                    onPatchFilters({
-                      minDays: next,
-                      maxDays: Math.max(next, filters.maxDays),
-                    });
-                  }}
-                />
-                <input
-                  type="range"
-                  className="range-input"
-                  aria-label="Maximum active days"
-                  min={2}
-                  max={8}
-                  value={filters.maxDays}
-                  onChange={(e) => {
-                    const next = Number(e.target.value);
-                    onPatchFilters({
-                      maxDays: next,
-                      minDays: Math.min(next, filters.minDays),
-                    });
-                  }}
-                />
-              </div>
-            </div>
-
-            {/* Spatial Compactness (Spread Sigma) */}
-            <div className="filter-group">
-              <label htmlFor="spread-slider" className="filter-group__label">
-                Max Spatial Spread (&sigma;):{" "}
-                <strong>
-                  {filters.maxSpreadM >= 500
-                    ? "Any (<= 500 m)"
-                    : `<= ${filters.maxSpreadM} m`}
-                </strong>
-              </label>
-              <input
-                id="spread-slider"
-                type="range"
-                className="range-input"
-                min={25}
-                max={500}
-                step={25}
-                value={filters.maxSpreadM}
-                onChange={(e) =>
-                  onUpdateFilter("maxSpreadM", Number(e.target.value))
-                }
-              />
-            </div>
-
-            {/* Mean FRP Range */}
-            <div className="filter-group">
-              <span className="filter-group__label">
-                Mean FRP:{" "}
-                <strong>
-                  {filters.minMeanFrp} MW &ndash;{" "}
-                  {filters.maxMeanFrp >= 200
-                    ? "200+ MW"
-                    : `${filters.maxMeanFrp} MW`}
-                </strong>
-              </span>
-              <div className="dual-input-row">
-                <input
-                  type="range"
-                  className="range-input"
-                  aria-label="Minimum mean FRP MW"
-                  min={0}
-                  max={50}
-                  step={0.5}
-                  value={filters.minMeanFrp}
-                  onChange={(e) => {
-                    const next = Number(e.target.value);
-                    onPatchFilters({
-                      minMeanFrp: next,
-                      maxMeanFrp: Math.max(next, filters.maxMeanFrp),
-                    });
-                  }}
-                />
-                <input
-                  type="range"
-                  className="range-input"
-                  aria-label="Maximum mean FRP MW"
-                  min={5}
-                  max={200}
-                  step={5}
-                  value={filters.maxMeanFrp}
-                  onChange={(e) => {
-                    const next = Number(e.target.value);
-                    onPatchFilters({
-                      maxMeanFrp: next,
-                      minMeanFrp: Math.min(next, filters.minMeanFrp),
-                    });
-                  }}
-                />
-              </div>
-            </div>
-
-            {/* Thermal Steadiness Ratio */}
-            <div className="filter-group">
-              <label
-                htmlFor="steadiness-slider"
-                className="filter-group__label"
-              >
-                Min Thermal Steadiness (Mean/Max FRP):{" "}
-                <strong>
-                  {filters.minSteadiness <= 0.1
-                    ? "Any"
-                    : `${Math.round(filters.minSteadiness * 100)}%`}
-                </strong>
-              </label>
-              <input
-                id="steadiness-slider"
-                type="range"
-                className="range-input"
-                min={0.1}
-                max={1}
-                step={0.05}
-                value={filters.minSteadiness}
-                onChange={(e) =>
-                  onUpdateFilter("minSteadiness", Number(e.target.value))
-                }
-              />
-            </div>
-
-            {/* Minimum Detection Count */}
-            <div className="filter-group">
-              <label
-                htmlFor="detections-slider"
-                className="filter-group__label"
-              >
-                Min Overpass Detections:{" "}
-                <strong>
-                  {filters.minDetections <= 3
-                    ? "3+ hits"
-                    : `${filters.minDetections}+ hits`}
-                </strong>
-              </label>
-              <input
-                id="detections-slider"
-                type="range"
-                className="range-input"
-                min={3}
-                max={50}
-                step={1}
-                value={filters.minDetections}
-                onChange={(e) =>
-                  onUpdateFilter("minDetections", Number(e.target.value))
-                }
-              />
-            </div>
-
-            {/* Diurnal Burn Profile Presets + Nighttime Ratio Range */}
-            <div className="filter-group">
-              <span className="filter-group__label">
-                Diurnal Profile &amp; Night Ratio:{" "}
-                <strong>
-                  {Math.round(filters.minNightRatio * 100)}% &ndash;{" "}
-                  {Math.round(filters.maxNightRatio * 100)}%
-                </strong>
-              </span>
-              <div className="chip-grid">
-                {(
-                  [
-                    ["all", "All"],
-                    ["continuous_24_7", "24/7 (35–85%)"],
-                    ["nocturnal", "Night (>85%)"],
-                    ["daytime", "Day (<15%)"],
-                  ] as const
-                ).map(([id, label]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => handleDiurnalSelect(id)}
-                    className={`hotspot-chip ${
-                      activeDiurnal === id ? "is-active" : ""
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-              <div className="dual-input-row">
-                <input
-                  type="range"
-                  className="range-input"
-                  aria-label="Minimum nighttime ratio"
-                  min={0}
-                  max={1}
-                  step={0.05}
-                  value={filters.minNightRatio}
-                  onChange={(e) => {
-                    const next = Number(e.target.value);
-                    onPatchFilters({
-                      minNightRatio: next,
-                      maxNightRatio: Math.max(next, filters.maxNightRatio),
-                    });
-                  }}
-                />
-                <input
-                  type="range"
-                  className="range-input"
-                  aria-label="Maximum nighttime ratio"
-                  min={0}
-                  max={1}
-                  step={0.05}
-                  value={filters.maxNightRatio}
-                  onChange={(e) => {
-                    const next = Number(e.target.value);
-                    onPatchFilters({
-                      maxNightRatio: next,
-                      minNightRatio: Math.min(next, filters.minNightRatio),
-                    });
-                  }}
-                />
-              </div>
-            </div>
-          </div>
-        )}
-      </section>
+          <DualRangeSlider
+            label="Nighttime Ratio:"
+            valueText={
+              <>
+                {Math.round(filters.minNightRatio * 100)}% &ndash;{" "}
+                {Math.round(filters.maxNightRatio * 100)}%
+              </>
+            }
+            minValue={filters.minNightRatio}
+            maxValue={filters.maxNightRatio}
+            lowerMin={0}
+            lowerMax={1}
+            lowerStep={0.05}
+            upperMin={0}
+            upperMax={1}
+            upperStep={0.05}
+            lowerAriaLabel="Minimum nighttime ratio"
+            upperAriaLabel="Maximum nighttime ratio"
+            onChange={(minNightRatio, maxNightRatio) =>
+              onPatchFilters({ minNightRatio, maxNightRatio })
+            }
+          />
+        </div>
+      </AccordionSection>
 
       {/* Temporal, Ranking, Reference Overlays & Map Encodings */}
-      <section className="accordion-section">
-        <button
-          type="button"
-          className="accordion-trigger"
-          onClick={() => toggleSection("visuals")}
-        >
-          <span className="accordion-trigger__title">
-            <Eye size={13} />
-            <span>Ranking, Overlays &amp; Map Encodings</span>
+      <AccordionSection
+        title="Ranking, Overlays & Map Encodings"
+        icon={<Eye size={13} />}
+        open={openSections.visuals}
+        onToggle={() => toggleSection("visuals")}
+        badge={visualsActiveCount > 0 ? visualsActiveCount : undefined}
+      >
+        <div className="filter-group">
+          <span className="filter-group__label">
+            Reference Catalog Overlays
           </span>
-          {openSections.visuals ? (
-            <ChevronDown size={14} />
-          ) : (
-            <ChevronRight size={14} />
-          )}
-        </button>
+          <div className="dual-input-row">
+            <ToggleCard
+              variant="compact"
+              checked={filters.showFacilitiesLayer}
+              onChange={(checked) =>
+                onUpdateFilter("showFacilitiesLayer", checked)
+              }
+              icon={<MapPin size={12} color="#38bdf8" />}
+              title={
+                <>
+                  Facilities
+                  {filters.showFacilitiesLayer
+                    ? ` (${facilitiesInViewCount}${
+                        facilitiesTotalInView > facilitiesInViewCount
+                          ? `/${facilitiesTotalInView}`
+                          : ""
+                      })`
+                    : ""}
+                </>
+              }
+            />
 
-        {openSections.visuals && (
-          <div className="accordion-body">
-            {/* Reference Overlays */}
-            <div className="filter-group">
-              <span className="filter-group__label">
-                Reference Catalog Overlays
-              </span>
-              <div className="dual-input-row">
-                <label className="heatmap-toggle">
-                  <input
-                    type="checkbox"
-                    checked={filters.showFacilitiesLayer}
-                    onChange={(e) =>
-                      onUpdateFilter("showFacilitiesLayer", e.target.checked)
-                    }
-                  />
-                  <MapPin size={12} color="#38bdf8" />
-                  <span>
-                    Facilities
-                    {filters.showFacilitiesLayer
-                      ? ` (${facilitiesInViewCount}${
-                          facilitiesTotalInView > facilitiesInViewCount
-                            ? `/${facilitiesTotalInView}`
-                            : ""
-                        })`
-                      : ""}
-                  </span>
-                </label>
-
-                <label className="heatmap-toggle">
-                  <input
-                    type="checkbox"
-                    checked={filters.showVolcanoesLayer}
-                    onChange={(e) =>
-                      onUpdateFilter("showVolcanoesLayer", e.target.checked)
-                    }
-                  />
-                  <Mountain size={12} color="#a78bfa" />
-                  <span>
-                    Volcanoes
-                    {filters.showVolcanoesLayer && volcanoesCount > 0
-                      ? ` (${volcanoesCount.toLocaleString()})`
-                      : ""}
-                  </span>
-                </label>
-              </div>
-            </div>
-
-            {/* Recency Window */}
-            <div className="filter-group">
-              <span className="filter-group__label">Recency (Last Seen)</span>
-              <div className="chip-grid">
-                {RECENCY_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() => onUpdateFilter("recencyWindow", opt.value)}
-                    className={`hotspot-chip ${
-                      filters.recencyWindow === opt.value ? "is-active" : ""
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Sort By */}
-            <div className="filter-group">
-              <label htmlFor="sort-select" className="filter-group__label">
-                Rank / Sort Clusters By
-              </label>
-              <select
-                id="sort-select"
-                className="text-input"
-                value={filters.sortBy}
-                onChange={(e) =>
-                  onUpdateFilter("sortBy", e.target.value as SortField)
-                }
-              >
-                {SORT_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* Map Circle Size & Color Encodings */}
-            <div className="dual-input-row">
-              <label className="compact-field">
-                <span>Circle Size</span>
-                <select
-                  className="text-input"
-                  value={filters.mapSizeBy}
-                  onChange={(e) =>
-                    onUpdateFilter("mapSizeBy", e.target.value as MapSizeMetric)
-                  }
-                >
-                  {MAP_SIZE_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label className="compact-field">
-                <span>Circle Color</span>
-                <select
-                  className="text-input"
-                  value={filters.mapColorBy}
-                  onChange={(e) =>
-                    onUpdateFilter(
-                      "mapColorBy",
-                      e.target.value as MapColorMetric,
-                    )
-                  }
-                >
-                  {MAP_COLOR_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-
-            {/* Display Limit & Heatmap Toggle */}
-            <div className="dual-input-row">
-              <label className="compact-field">
-                <span>Server Fetch Cap</span>
-                <select
-                  className="text-input"
-                  value={filters.displayLimit}
-                  onChange={(e) =>
-                    onUpdateFilter("displayLimit", Number(e.target.value))
-                  }
-                >
-                  {DISPLAY_LIMIT_OPTIONS.map((cap) => (
-                    <option key={cap} value={cap}>
-                      {cap === 0
-                        ? "All Matching"
-                        : `Top ${cap.toLocaleString()}`}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label className="heatmap-toggle">
-                <input
-                  type="checkbox"
-                  checked={filters.showHeatmap}
-                  onChange={(e) =>
-                    onUpdateFilter("showHeatmap", e.target.checked)
-                  }
-                />
-                <span>Density Heatmap</span>
-              </label>
-            </div>
+            <ToggleCard
+              variant="compact"
+              checked={filters.showVolcanoesLayer}
+              onChange={(checked) =>
+                onUpdateFilter("showVolcanoesLayer", checked)
+              }
+              icon={<Mountain size={12} color="#a78bfa" />}
+              title={
+                <>
+                  Volcanoes
+                  {filters.showVolcanoesLayer && volcanoesCount > 0
+                    ? ` (${volcanoesCount.toLocaleString()})`
+                    : ""}
+                </>
+              }
+            />
           </div>
-        )}
-      </section>
+        </div>
+
+        <div className="filter-group">
+          <span className="filter-group__label">Recency (Last Seen)</span>
+          <ChipGroup ariaLabel="Recency window">
+            {RECENCY_OPTIONS.map((opt) => (
+              <FilterChip
+                key={opt.value}
+                label={opt.label}
+                active={filters.recencyWindow === opt.value}
+                onClick={() => onUpdateFilter("recencyWindow", opt.value)}
+              />
+            ))}
+          </ChipGroup>
+        </div>
+
+        <SelectField
+          id="sort-select"
+          label="Rank / Sort Clusters By"
+          value={filters.sortBy}
+          options={SORT_OPTIONS}
+          onChange={(val) => onUpdateFilter("sortBy", val as SortField)}
+        />
+
+        <div className="dual-input-row">
+          <SelectField
+            compactLabel="Circle Size"
+            value={filters.mapSizeBy}
+            options={MAP_SIZE_OPTIONS}
+            onChange={(val) =>
+              onUpdateFilter("mapSizeBy", val as MapSizeMetric)
+            }
+          />
+
+          <SelectField
+            compactLabel="Circle Color"
+            value={filters.mapColorBy}
+            options={MAP_COLOR_OPTIONS}
+            onChange={(val) =>
+              onUpdateFilter("mapColorBy", val as MapColorMetric)
+            }
+          />
+        </div>
+
+        <div className="dual-input-row">
+          <SelectField
+            compactLabel="Server Fetch Cap"
+            value={filters.displayLimit}
+            options={DISPLAY_LIMIT_SELECT_OPTIONS}
+            onChange={(val) => onUpdateFilter("displayLimit", Number(val))}
+          />
+
+          <ToggleCard
+            variant="compact"
+            checked={filters.showHeatmap}
+            onChange={(checked) => onUpdateFilter("showHeatmap", checked)}
+            title="Density Heatmap"
+          />
+        </div>
+      </AccordionSection>
 
       {/* Evidence Package Exports */}
       <footer className="sidebar__footer">
-        <a
+        <Button
           href={buildExportUrl("csv", filters, viewportBounds)}
-          className="export-btn"
           download
+          className="ui-btn--flex"
+          leftIcon={<Download size={13} />}
+          onClick={() =>
+            toast.info(
+              `Downloading CSV (${matchedCount.toLocaleString()} matched clusters)...`,
+            )
+          }
           title="Download full server-matched CSV"
         >
-          <Download size={13} />
-          <span>CSV ({matchedCount.toLocaleString()})</span>
-        </a>
-        <a
+          CSV ({matchedCount.toLocaleString()})
+        </Button>
+        <Button
           href={buildExportUrl("geojson", filters, viewportBounds)}
-          className="export-btn"
           download
+          className="ui-btn--flex"
+          leftIcon={<Download size={13} />}
+          onClick={() =>
+            toast.info("Downloading server-matched GeoJSON package...")
+          }
           title="Download full server-matched GeoJSON"
         >
-          <Download size={13} />
-          <span>GeoJSON</span>
-        </a>
-        <button
-          type="button"
-          className="export-btn"
-          onClick={() => triggerClientGeoJsonDownload(visibleFeatures)}
+          GeoJSON
+        </Button>
+        <Button
+          className="ui-btn--flex"
+          leftIcon={<Download size={13} />}
+          disabled={visibleFeatures.length === 0}
+          onClick={() => {
+            triggerClientGeoJsonDownload(visibleFeatures);
+            toast.success(
+              `Exported ${visibleFeatures.length.toLocaleString()} rendered clusters as GeoJSON.`,
+            );
+          }}
           title="Download currently rendered map pins as GeoJSON"
         >
-          <Download size={13} />
-          <span>Rendered ({visibleFeatures.length})</span>
-        </button>
+          Rendered ({visibleFeatures.length})
+        </Button>
       </footer>
     </aside>
   );

@@ -10,6 +10,10 @@ export interface StatusColors {
 export interface Theme {
   mode: "light" | "dark";
 
+  typography: {
+    fontSans: string;
+  };
+
   brand: {
     primary: string;
     primaryMuted: string;

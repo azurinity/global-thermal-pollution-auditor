@@ -1,3 +1,4 @@
+import { AlertBanner, Button, LoadingPill, Skeleton } from "../../components";
 import {
   ALL_CLASSIFICATIONS,
   ALL_SECTORS,
@@ -10,6 +11,8 @@ import type { AuditSummary, MapColorMetric } from "../../types/audit";
 interface MapHudProps {
   summary: AuditSummary | null;
   error: string | null;
+  isLoadingSummary: boolean;
+  isLoadingClusters: boolean;
   shownCount: number;
   matchedCount: number;
   viewportOnly: boolean;
@@ -17,11 +20,14 @@ interface MapHudProps {
   showFacilitiesLayer: boolean;
   showVolcanoesLayer: boolean;
   onToggleViewportOnly: () => void;
+  onRetry: () => void;
 }
 
 export function MapHud({
   summary,
   error,
+  isLoadingSummary,
+  isLoadingClusters,
   shownCount,
   matchedCount,
   viewportOnly,
@@ -29,37 +35,77 @@ export function MapHud({
   showFacilitiesLayer,
   showVolcanoesLayer,
   onToggleViewportOnly,
+  onRetry,
 }: MapHudProps) {
   const { theme } = useTheme();
 
   if (error) {
     return (
-      <div className="map-hud map-hud--error" role="status">
-        {error}
+      <div className="map-hud-stack">
+        <AlertBanner
+          tone="error"
+          title="Audit Feed Unavailable"
+          onRetry={onRetry}
+        >
+          {error}
+        </AlertBanner>
       </div>
     );
   }
 
-  if (!summary) return null;
+  if (isLoadingSummary || !summary) {
+    return (
+      <div className="map-hud-stack">
+        <div className="map-hud" aria-label="Loading global audit telemetry">
+          <div className="map-hud__item">
+            <span className="map-hud__label">VIIRS Detections</span>
+            <Skeleton width={68} height={16} />
+          </div>
+          <div className="map-hud__item map-hud__item--divider">
+            <span className="map-hud__label">Persistent Clusters</span>
+            <Skeleton width={56} height={16} />
+          </div>
+          <div className="map-hud__item map-hud__item--divider">
+            <span className="map-hud__label">Uninventoried</span>
+            <Skeleton width={56} height={16} />
+          </div>
+          <div className="map-hud__item map-hud__item--divider">
+            <span className="map-hud__label">
+              &ldquo;After Headlines&rdquo;
+            </span>
+            <Skeleton width={48} height={16} />
+          </div>
+          <div className="map-hud__item map-hud__item--divider">
+            <span className="map-hud__label">Active Query</span>
+            <Skeleton width={76} height={16} />
+          </div>
+        </div>
+        <LoadingPill label="Connecting to thermal audit engine..." />
+      </div>
+    );
+  }
 
   return (
     <div className="map-hud-stack">
       <div className="map-hud" aria-label="Global audit telemetry">
         <div className="map-hud__item">
           <span className="map-hud__label">VIIRS Detections</span>
-          <strong className="map-hud__value">
+          <strong className="map-hud__value tabular-nums">
             {summary.total_detections_processed.toLocaleString()}
           </strong>
         </div>
         <div className="map-hud__item map-hud__item--divider">
           <span className="map-hud__label">Persistent Clusters</span>
-          <strong className="map-hud__value">
+          <strong className="map-hud__value tabular-nums">
             {summary.total_persistent_clusters.toLocaleString()}
           </strong>
         </div>
         <div className="map-hud__item map-hud__item--divider">
           <span className="map-hud__label">Uninventoried</span>
-          <strong className="map-hud__value" style={{ color: "#ef4444" }}>
+          <strong
+            className="map-hud__value tabular-nums"
+            style={{ color: "#ef4444" }}
+          >
             {(
               summary.classification_counts.UNINVENTORIED_CANDIDATE ?? 0
             ).toLocaleString()}
@@ -68,7 +114,7 @@ export function MapHud({
         <div className="map-hud__item map-hud__item--divider">
           <span className="map-hud__label">&ldquo;After Headlines&rdquo;</span>
           <strong
-            className="map-hud__value"
+            className="map-hud__value tabular-nums"
             style={{ color: theme.brand.primary }}
           >
             {summary.after_the_headlines_chronic_count.toLocaleString()}
@@ -78,7 +124,7 @@ export function MapHud({
           <span className="map-hud__label">
             {viewportOnly ? "Viewport Match" : "Active Query"}
           </span>
-          <strong className="map-hud__value">
+          <strong className="map-hud__value tabular-nums">
             {shownCount.toLocaleString()}
             {matchedCount > shownCount
               ? ` / ${matchedCount.toLocaleString()}`
@@ -87,14 +133,15 @@ export function MapHud({
         </div>
         <div className="map-hud__item map-hud__item--divider">
           <span className="map-hud__label">Query Scope</span>
-          <button
-            type="button"
+          <Button
+            variant="pill"
+            size="xs"
+            active={viewportOnly}
             onClick={onToggleViewportOnly}
-            className={`hud-pill-btn ${viewportOnly ? "is-active" : ""}`}
             title="Toggle between global top-N and current map viewport bounding box"
           >
             {viewportOnly ? "Viewport (bbox)" : "Global Top-N"}
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -123,7 +170,7 @@ export function MapHud({
           ))}
 
         {mapColorBy === "ath_score" && (
-          <div className="map-legend__gradient-row">
+          <div className="map-legend__gradient-row tabular-nums">
             <span>ATH 5</span>
             <span
               className="map-legend__gradient-bar"
@@ -137,7 +184,7 @@ export function MapHud({
         )}
 
         {mapColorBy === "night_ratio" && (
-          <div className="map-legend__gradient-row">
+          <div className="map-legend__gradient-row tabular-nums">
             <span>0% Day</span>
             <span
               className="map-legend__gradient-bar"
@@ -151,7 +198,7 @@ export function MapHud({
         )}
 
         {mapColorBy === "mean_frp_mw" && (
-          <div className="map-legend__gradient-row">
+          <div className="map-legend__gradient-row tabular-nums">
             <span>1 MW</span>
             <span
               className="map-legend__gradient-bar"
@@ -184,6 +231,22 @@ export function MapHud({
           </span>
         )}
       </div>
+
+      {isLoadingClusters && (
+        <LoadingPill
+          label={
+            viewportOnly
+              ? "Querying clusters in viewport..."
+              : "Updating cluster query..."
+          }
+        />
+      )}
+
+      {!isLoadingClusters && matchedCount === 0 && (
+        <AlertBanner tone="info" compact>
+          No persistent thermal clusters match the active filter combination.
+        </AlertBanner>
+      )}
     </div>
   );
 }
