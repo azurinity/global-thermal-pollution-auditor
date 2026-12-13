@@ -29,7 +29,7 @@ global-thermal-pollution-auditor/
   * `reverse_geocoder` — Offline reverse geocoding mapped to ISO-3166 alpha-3 country codes.
   * `fastapi`, `uvicorn[standard]` — REST, GeoJSON, reference overlay, and CSV streaming endpoints.
 
-* **Frontend WebGL Explorer (`apps/frontend/package.json`, Node.js 20+ / `pnpm`):**
+* **Frontend WebGL Explorer (`apps/frontend/package.json`, Node.js 24+ / `pnpm`):**
   * `react`, `react-dom`, `typescript`, `vite` — Component UI framework and build toolchain.
   * `maplibre-gl` — Hardware-accelerated WebGL vector/circle/heatmap map rendering.
   * `lucide-react` — Crisp UI iconography.
@@ -57,7 +57,7 @@ Extract the downloaded `data.zip` into the root of the cloned repository so the 
 
 ### 2. Backend & Spatial Pipeline Setup
 
-**Note:** You may need to install Python 3.13+ before doing the rest of the steps. (recommended)
+**Note:** You may need to install Python 3.11+ before doing the rest of the steps. (recommended)
 ```powershell
 cd apps/backend
 python -m venv .venv      # or, use "py" instead of "python" if you use the "py" prefix. And apply that for the rest of the commands.
@@ -73,6 +73,8 @@ Keep this terminal running (API listens on `http://127.0.0.1:8000`).
 ---
 
 ### 3. Frontend Explorer Setup
+
+**Note:** You may need to install Node.js 24+ and pnpm v12+ before doing the rest of the steps. (recommended)
 
 Open a second terminal at the repository root:
 
