@@ -17,7 +17,24 @@ global-thermal-pollution-auditor/
 
 ```
 
-### 1. Backend & Spatial Pipeline Setup
+### 1. Prepare Local Repository
+
+Clone this repository into your PC.
+```powershell
+# GitHub CLI
+gh repo clone azurinity/global-thermal-pollution-auditor
+
+# If using Git, instead:
+git clone https://github.com/azurinity/global-thermal-pollution-auditor.git
+```
+
+Open the Google Drive link below, and download `data.zip`.
+https://drive.google.com/drive/folders/1RDMRO0o60CTRqrQkDWeWtNjUxO6dlAB4?usp=sharing
+
+Extract the downloaded `data.zip` into the root of the cloned repository. That's it.
+(Data cannot be pushed into GitHub remote repository due to its size.)
+
+### 2. Backend & Spatial Pipeline Setup
 
 ```powershell
 cd apps/backend
@@ -36,7 +53,7 @@ uvicorn app.main:app --reload --port 8000
 
 ```
 
-### 2. Frontend Explorer Setup
+### 3. Frontend Explorer Setup
 
 ```powershell
 cd apps/frontend
