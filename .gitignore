@@ -1,10 +1,5 @@
 # Datasets & Generated Pipeline Outputs (exceed GitHub 100 MB limit)
-data/
-*.csv
-*.parquet
-*.xls
-*.xlsx
-*.geojson
+data/raw/
 
 # Python
 __pycache__/
