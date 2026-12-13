@@ -240,6 +240,8 @@ export function AuditMap({
     mapColorBy,
     showHeatmap,
   });
+  const onSelectClusterRef = useRef(onSelectCluster);
+  const onViewportChangeRef = useRef(onViewportChange);
 
   useEffect(() => {
     latestGeoJsonRef.current = featureCollection;
@@ -248,6 +250,8 @@ export function AuditMap({
     latestActiveClusterRef.current = activeCluster;
     latestStrokeColorRef.current = theme.background.canvas;
     latestVisualsRef.current = { mapSizeBy, mapColorBy, showHeatmap };
+    onSelectClusterRef.current = onSelectCluster;
+    onViewportChangeRef.current = onViewportChange;
   }, [
     featureCollection,
     facilitiesCollection,
@@ -257,6 +261,8 @@ export function AuditMap({
     mapSizeBy,
     mapColorBy,
     showHeatmap,
+    onSelectCluster,
+    onViewportChange,
   ]);
 
   const syncOverlaySources = useCallback((map: maplibregl.Map) => {
@@ -306,6 +312,12 @@ export function AuditMap({
         },
       ],
     });
+
+    if (!detail.nearest_facility) {
+      connSrc?.setData(EMPTY_FC);
+      facSrc?.setData(EMPTY_FC);
+      return;
+    }
 
     connSrc?.setData({
       type: "FeatureCollection",
@@ -573,7 +585,7 @@ export function AuditMap({
 
     const reportBounds = () => {
       const b = map.getBounds();
-      onViewportChange(
+      onViewportChangeRef.current(
         [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()],
         map.getZoom(),
       );
@@ -667,7 +679,7 @@ export function AuditMap({
     map.on("click", "cluster-circles", (e) => {
       const clusterId = e.features?.[0]?.properties?.cluster_id;
       if (typeof clusterId === "string" && clusterId.length > 0) {
-        onSelectCluster(clusterId);
+        onSelectClusterRef.current(clusterId);
       }
     });
 
@@ -678,7 +690,7 @@ export function AuditMap({
       map.remove();
       mapRef.current = null;
     };
-  }, [installCustomLayers, onSelectCluster, onViewportChange]);
+  }, [installCustomLayers]);
 
   useEffect(() => {
     const map = mapRef.current;

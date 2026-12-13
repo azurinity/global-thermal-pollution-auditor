@@ -152,9 +152,14 @@ def point_in_bbox(
 
 
 @lru_cache(maxsize=1)
-def load_audit_data() -> (
-    tuple[dict, dict, frozenset[str], dict[str, datetime], datetime | None]
-):
+def load_audit_data() -> tuple[
+    dict,
+    dict,
+    frozenset[str],
+    dict[str, datetime],
+    datetime | None,
+    dict[str, str],
+]:
     if not AUDIT_GEOJSON.exists() or not AUDIT_JSON.exists():
         raise RuntimeError(
             "Processed audit files missing. Run pipeline/cluster_hotspots.py first."
@@ -189,12 +194,23 @@ def load_audit_data() -> (
     if ref_end_ts is None:
         ref_end_ts = _parse_utc_timestamp(bundle.get("date_range_utc", {}).get("end"))
 
+    search_haystack_by_id: dict[str, str] = {}
+    for feat in geojson.get("features", []):
+        p = feat["properties"]
+        fac = p["nearest_facility"]
+        search_haystack_by_id[p["cluster_id"]] = (
+            f"{p['cluster_id']} {p['iso3_country']} "
+            f"{fac['source_name']} {fac['subsector']} "
+            f"{p['nearest_volcano']['name']}"
+        ).lower()
+
     return (
         geojson,
         bundle,
         frozenset(dual_sat_ids),
         last_seen_ts_by_id,
         ref_end_ts,
+        search_haystack_by_id,
     )
 
 
@@ -247,7 +263,14 @@ def sort_cluster_features(features: list[dict], sort_by: SortField) -> list[dict
 
 
 def filter_features(params: ClusterFilterParams) -> list[dict]:
-    geojson, _, dual_sat_ids, last_seen_ts_by_id, ref_end_ts = load_audit_data()
+    (
+        geojson,
+        _,
+        dual_sat_ids,
+        last_seen_ts_by_id,
+        ref_end_ts,
+        search_haystack_by_id,
+    ) = load_audit_data()
     bounds = parse_bbox(params.bbox)
 
     allowed_classes = (
@@ -355,11 +378,7 @@ def filter_features(params: ClusterFilterParams) -> list[dict]:
             continue
 
         if q:
-            haystack = (
-                f"{p['cluster_id']} {p['iso3_country']} "
-                f"{fac['source_name']} {fac['subsector']} "
-                f"{p['nearest_volcano']['name']}"
-            ).lower()
+            haystack = search_haystack_by_id.get(p["cluster_id"], "")
             if q not in haystack:
                 continue
 
@@ -370,7 +389,7 @@ def filter_features(params: ClusterFilterParams) -> list[dict]:
 
 @app.get("/api/summary")
 def get_summary():
-    _, bundle, dual_sat_ids, _, _ = load_audit_data()
+    _, bundle, dual_sat_ids, _, _, _ = load_audit_data()
     summary = {k: v for k, v in bundle.items() if k != "details_by_id"}
     summary["dual_satellite_confirmed_count"] = len(dual_sat_ids)
     return summary
@@ -393,8 +412,8 @@ def get_clusters(
 
 @app.get("/api/clusters/{cluster_id}")
 def get_cluster_detail(cluster_id: str):
-    _, bundle, _, _, _ = load_audit_data()
-    detail = bundle["details_by_id"].get(cluster_id)
+    _, bundle, _, _, _, _ = load_audit_data()
+    detail = bundle.get("details_by_id", {}).get(cluster_id)
     if not detail:
         raise HTTPException(status_code=404, detail=f"Cluster {cluster_id} not found")
     return detail

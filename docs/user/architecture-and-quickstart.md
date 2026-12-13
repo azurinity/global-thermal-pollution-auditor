@@ -1,0 +1,50 @@
+## Architecture & Quickstart
+
+```text
+global-thermal-pollution-auditor/
+├── apps/
+│   ├── backend/
+│   │   ├── app/                  # FastAPI server (main.py) & constants (config.py)
+│   │   ├── pipeline/             # build_reference_index.py & cluster_hotspots.py
+│   │   └── requirements.txt
+│   └── frontend/                 # Modular React 19 + TypeScript + MapLibre GL JS explorer
+├── data/
+│   ├── raw/                      # Climate TRACE CSV, FIRMS VIIRS 7d CSVs, GVP Volcano XLS
+│   └── processed/                # Parquet indexes + audit_clusters.json / .geojson
+├── SPEC.md
+├── CONTRACTS.md
+└── README.md
+
+```
+
+### 1. Backend & Spatial Pipeline Setup
+
+```powershell
+cd apps/backend
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1        # macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+
+# Compile Climate TRACE & Smithsonian GVP reference Parquet indexes
+py -m pipeline.build_reference_index
+
+# Run global Haversine DBSCAN clustering, cKDTree spatial join & scoring
+py -m pipeline.cluster_hotspots
+
+# Start FastAPI server on [http://127.0.0.1:8000](http://127.0.0.1:8000)
+uvicorn app.main:app --reload --port 8000
+
+```
+
+### 2. Frontend Explorer Setup
+
+```powershell
+cd apps/frontend
+pnpm install
+pnpm dev
+
+```
+
+Open `http://localhost:5173/` in your browser.
+
+---

@@ -93,6 +93,11 @@ def build_climatetrace_index(max_chunks: int | None = None) -> pd.DataFrame:
         ).fillna(0.0)
         monthly_chunks.append(filtered)
 
+    if not monthly_chunks:
+        raise RuntimeError(
+            f"No valid point-source facility rows matched in {CLIMATE_TRACE_CSV}."
+        )
+
     df = pd.concat(monthly_chunks, ignore_index=True)
     # Keep latest 12 populated months per source_id before summing annual CO2e
     df = df.sort_values(["source_id", "start_time"], ascending=[True, False])
@@ -157,8 +162,19 @@ def build_volcano_index() -> pd.DataFrame:
             col_idx += 1
         rows.append(vals)
 
-    header_idx = next(i for i, r in enumerate(rows) if r and "Volcano Name" in r)
-    df = pd.DataFrame(rows[header_idx + 1 :], columns=rows[header_idx])
+    header_idx = next(
+        (i for i, r in enumerate(rows) if r and "Volcano Name" in r), None
+    )
+    if header_idx is None:
+        raise ValueError(
+            f"Could not locate 'Volcano Name' header row in {GVP_VOLCANO_XLS}."
+        )
+    header = rows[header_idx]
+    n_cols = len(header)
+    normalized_rows = [
+        (r[:n_cols] + [None] * max(0, n_cols - len(r))) for r in rows[header_idx + 1 :]
+    ]
+    df = pd.DataFrame(normalized_rows, columns=header)
     df["Latitude"] = pd.to_numeric(df["Latitude"], errors="coerce")
     df["Longitude"] = pd.to_numeric(df["Longitude"], errors="coerce")
     df = df.dropna(subset=["Volcano Name", "Latitude", "Longitude"]).copy()

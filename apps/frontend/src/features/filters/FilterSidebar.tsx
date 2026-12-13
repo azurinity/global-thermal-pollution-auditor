@@ -143,19 +143,35 @@ export function FilterSidebar({
     ? Object.entries(summary.top_countries_uninventoried).slice(0, 6)
     : [];
 
+  const commitCountryDraft = (notifyInvalid = false) => {
+    const rawTokens = countryDraft
+      .split(/[\s,]+/)
+      .map((t) => t.trim().toUpperCase())
+      .filter(Boolean);
+    if (rawTokens.length === 0) return;
+
+    const validCodes = rawTokens.filter((t) => /^[A-Z]{3}$/.test(t));
+    if (validCodes.length === 0) {
+      if (notifyInvalid) {
+        toast.warning(
+          "Enter 3-letter ISO3 country codes (e.g. IND, IDN, IRQ).",
+        );
+      }
+      return;
+    }
+
+    validCodes.forEach((code) => {
+      if (!filters.selectedCountries.includes(code)) {
+        onToggleCountry(code);
+      }
+    });
+    setCountryDraft("");
+  };
+
   const handleCountryKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter" || e.key === ",") {
       e.preventDefault();
-      const tokens = countryDraft
-        .split(/[\s,]+/)
-        .map((t) => t.trim().toUpperCase())
-        .filter((t) => t.length === 3);
-      tokens.forEach((code) => {
-        if (!filters.selectedCountries.includes(code)) {
-          onToggleCountry(code);
-        }
-      });
-      setCountryDraft("");
+      commitCountryDraft(true);
     }
   };
 
@@ -443,6 +459,7 @@ export function FilterSidebar({
             value={countryDraft}
             onChange={(e) => setCountryDraft(e.target.value)}
             onKeyDown={handleCountryKeyDown}
+            onBlur={() => commitCountryDraft(false)}
             placeholder="Add ISO3 code (e.g. IND, IDN, IRQ)"
           />
 
@@ -464,11 +481,15 @@ export function FilterSidebar({
           <ChipGroup ariaLabel="Regional presets">
             {REGION_PRESETS.map((reg) => {
               const isActive =
-                reg.countries.length > 0 &&
-                reg.countries.length === filters.selectedCountries.length &&
-                reg.countries.every((c) =>
-                  filters.selectedCountries.includes(c),
-                );
+                reg.countries.length > 0
+                  ? reg.countries.length === filters.selectedCountries.length &&
+                    reg.countries.every((c) =>
+                      filters.selectedCountries.includes(c),
+                    )
+                  : filters.selectedCountries.length === 0 &&
+                    reg.latitudeBand === filters.latitudeBand &&
+                    reg.minLat === filters.minLat &&
+                    reg.maxLat === filters.maxLat;
               return (
                 <FilterChip
                   key={reg.id}

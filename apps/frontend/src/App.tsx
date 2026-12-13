@@ -108,7 +108,9 @@ export default function App() {
 
   return (
     <div
-      className={`app-shell ${sidebarCollapsed ? "is-sidebar-collapsed" : ""}`}
+      className={`app-shell ${sidebarCollapsed ? "is-sidebar-collapsed" : ""} ${
+        hasDrawerOpen ? "has-drawer-open" : ""
+      }`.trim()}
     >
       {!sidebarCollapsed && (
         <FilterSidebar

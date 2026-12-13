@@ -112,7 +112,11 @@ export function DualRangeSlider({
           value={minValue}
           onChange={(e) => {
             const next = Number(e.target.value);
-            onChange(next, Math.max(next, maxValue));
+            const snappedUpper = Math.min(
+              upperMax,
+              Math.ceil(Math.max(next, maxValue) / upperStep) * upperStep,
+            );
+            onChange(next, snappedUpper);
           }}
         />
         <input
@@ -126,7 +130,11 @@ export function DualRangeSlider({
           value={maxValue}
           onChange={(e) => {
             const next = Number(e.target.value);
-            onChange(Math.min(next, minValue), next);
+            const snappedLower = Math.max(
+              lowerMin,
+              Math.floor(Math.min(next, minValue) / lowerStep) * lowerStep,
+            );
+            onChange(snappedLower, next);
           }}
         />
       </div>

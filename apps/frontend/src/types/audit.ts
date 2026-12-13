@@ -78,6 +78,7 @@ export interface ClusterProperties {
   spatial_spread_m: number;
   first_seen_utc: string;
   last_seen_utc: string;
+  last_seen_ts_utc?: string;
   nearest_facility: NearestFacility;
   nearest_volcano: {
     name: string;

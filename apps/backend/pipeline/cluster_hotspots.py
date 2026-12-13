@@ -360,8 +360,12 @@ def load_firms(use_48h: bool = False) -> pd.DataFrame:
         )
 
     firms["daynight"] = firms["daynight"].fillna("D").str.strip().str.upper()
+    firms["satellite"] = firms["satellite"].fillna("VIIRS").str.strip()
     firms["frp"] = (
         pd.to_numeric(firms["frp"], errors="coerce").fillna(0.0).clip(lower=0.0)
+    )
+    firms["bright_ti4"] = pd.to_numeric(firms["bright_ti4"], errors="coerce").fillna(
+        0.0
     )
     firms = firms.dropna(subset=["latitude", "longitude", "acq_date"]).reset_index(
         drop=True
@@ -371,6 +375,10 @@ def load_firms(use_48h: bool = False) -> pd.DataFrame:
 
 
 def run_audit(use_48h: bool = False) -> dict:
+    if not SOURCES_PARQUET.exists() or not VOLCANOES_PARQUET.exists():
+        raise FileNotFoundError(
+            "Reference Parquet indices missing. Run 'python -m pipeline.build_reference_index' first."
+        )
     firms = load_firms(use_48h=use_48h)
     sources = pd.read_parquet(SOURCES_PARQUET)
     volcanoes = pd.read_parquet(VOLCANOES_PARQUET)

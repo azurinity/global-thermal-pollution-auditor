@@ -203,6 +203,7 @@ export function useAuditData() {
       })
       .catch((err: unknown) => {
         if ((err as Error).name !== "AbortError") {
+          setFacilitiesCollection(EMPTY_FACILITY_COLLECTION);
           console.error(err);
         }
       });
@@ -277,6 +278,29 @@ export function useAuditData() {
   const applyRegionPreset = useCallback((region: RegionPreset) => {
     setActivePresetId(null);
     setFilters((prev) => {
+      const isLatitudePreset =
+        region.countries.length === 0 && region.latitudeBand !== undefined;
+
+      if (isLatitudePreset) {
+        const isAlreadyActive =
+          prev.selectedCountries.length === 0 &&
+          prev.latitudeBand === region.latitudeBand &&
+          prev.minLat === (region.minLat ?? -90) &&
+          prev.maxLat === (region.maxLat ?? 90);
+
+        if (isAlreadyActive) {
+          return { ...prev, latitudeBand: "all", minLat: -90, maxLat: 90 };
+        }
+
+        return {
+          ...prev,
+          selectedCountries: [],
+          latitudeBand: region.latitudeBand ?? "all",
+          minLat: region.minLat ?? -90,
+          maxLat: region.maxLat ?? 90,
+        };
+      }
+
       const isSameCountries =
         region.countries.length > 0 &&
         region.countries.length === prev.selectedCountries.length &&
@@ -289,9 +313,9 @@ export function useAuditData() {
       return {
         ...prev,
         selectedCountries: region.countries,
-        ...(region.latitudeBand ? { latitudeBand: region.latitudeBand } : {}),
-        ...(region.minLat !== undefined ? { minLat: region.minLat } : {}),
-        ...(region.maxLat !== undefined ? { maxLat: region.maxLat } : {}),
+        latitudeBand: region.latitudeBand ?? "all",
+        minLat: region.minLat ?? -90,
+        maxLat: region.maxLat ?? 90,
       };
     });
   }, []);
