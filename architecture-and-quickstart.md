@@ -59,7 +59,7 @@ Extract the downloaded `data.zip` into the root of the cloned repository so the 
 
 ```powershell
 cd apps/backend
-python -m venv .venv
+python -m venv .venv      # or, use "py" instead of "python" if you use the "py" prefix. And apply that for the rest of the commands.
 .\.venv\Scripts\Activate.ps1        # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
 
