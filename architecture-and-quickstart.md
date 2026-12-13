@@ -57,6 +57,7 @@ Extract the downloaded `data.zip` into the root of the cloned repository so the 
 
 ### 2. Backend & Spatial Pipeline Setup
 
+**Note:** You may need to install Python 3.13+ before doing the rest of the steps. (recommended)
 ```powershell
 cd apps/backend
 python -m venv .venv      # or, use "py" instead of "python" if you use the "py" prefix. And apply that for the rest of the commands.
