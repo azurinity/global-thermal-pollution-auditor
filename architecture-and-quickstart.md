@@ -45,7 +45,7 @@ Clone this repository into your PC:
 gh repo clone azurinity/global-thermal-pollution-auditor
 
 # Or using standard Git:
-git clone [https://github.com/azurinity/global-thermal-pollution-auditor.git](https://github.com/azurinity/global-thermal-pollution-auditor.git)
+git clone https://github.com/azurinity/global-thermal-pollution-auditor.git
 cd global-thermal-pollution-auditor
 ```
 
@@ -69,7 +69,7 @@ python -m pipeline.build_reference_index
 # Cluster 643,285 global VIIRS detections & generate audit GeoJSON/JSON
 python -m pipeline.cluster_hotspots
 
-# Start FastAPI server on [http://127.0.0.1:8000](http://127.0.0.1:8000)
+# Start FastAPI server on http://127.0.0.1:8000
 uvicorn app.main:app --reload --port 8000
 ```
 

@@ -132,7 +132,7 @@ Shared across `GET /api/clusters`, `GET /api/export.geojson`, and `GET /api/expo
 | `sectors` | `string \| null` | `null` | Comma-separated nearest-facility sectors (`power`, `manufacturing`, `fossil-fuel-operations`, `waste`, `mineral-extraction`). |
 | `min_volcano_km` | `float` | `0.0` | Minimum clearance distance (km) from nearest Holocene volcano. |
 | `min_days` / `max_days` | `int` | `2` / `8` | Active distinct-day count range (`>= 8` acts as unbounded upper ceiling). |
-| `max_spread_m` | `float` | `500.0` | Maximum RMS spatial spread $\sigma_r$ in meters (`>= 500.0` acts as unbounded upper ceiling). |
+| `max_spread_m` | `float` | `500.0` | Maximum RMS spatial spread $`\sigma_r`$ in meters (`>= 500.0` acts as unbounded upper ceiling). |
 | `min_frp` / `max_frp` | `float` | `0.0` / `200.0` | Mean Fire Radiative Power (`mean_frp_mw`) range in MW (`>= 200.0` acts as unbounded upper ceiling). |
 | `min_steadiness` | `float` | `0.1` | Minimum `mean_frp_mw / max(max_frp_mw, 1.0)` ratio (`[0, 1]`). |
 | `min_detections` | `int` | `3` | Minimum total VIIRS detections (`detection_count >= 1`). |
